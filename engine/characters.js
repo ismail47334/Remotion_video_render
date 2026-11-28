@@ -28,8 +28,8 @@ window.Characters = {
     const palettes = {
       boy:     { skin: '#D4956A', skinDark: '#B87A52', shirt: '#6C7A89', collar: '#4B5563', hair: '#1A1A1A' },
       brother: { skin: '#DFA37A', skinDark: '#C2855D', shirt: '#9EC5E5', collar: '#6FA3CC', hair: '#181818' },
-      mother:  { skin: '#C98860', skinDark: '#AD6F49', shirt: '#2E6F73', saree: '#A83232', sareeBorder: '#D97706', hair: '#181818' },
-      aunty:   { skin: '#D69970', skinDark: '#B87C54', shirt: '#EAB308', saree: '#1E40AF', sareeBorder: '#F59E0B', hair: '#271A14' },
+      mother:  { skin: '#C98860', skinDark: '#AD6F49', shirt: '#7C2331', saree: '#2E6B5F', sareeBorder: '#C9A227', hair: '#181818' },
+      aunty:   { skin: '#D69970', skinDark: '#B87C54', shirt: '#8B3A3F', saree: '#EFE7D6', sareeBorder: '#7E9CB9', hair: '#271A14' },
       doctor:  { skin: '#D2946B', skinDark: '#B57851', shirt: '#F8FAFC', collar: '#3B82F6', hair: '#9CA3AF' },
       crowd:   { skin: '#C88A62', skinDark: '#AA6E48', shirt: '#7C3AED', collar: '#5B21B6', hair: '#1F2937' },
       girl:    { skin: '#DDA07A', skinDark: '#BF825C', shirt: '#CE8294', collar: '#B0657A', hair: '#1C1412' }
