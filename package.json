@@ -1,0 +1,12 @@
+{
+  "name": "video-studio-render",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Headless render of the Video Studio motion-graphics projects",
+  "scripts": {
+    "render": "python tools/build.py projects/jiboner_path --out output/jiboner_path_final.mp4 --tail 3.5 --parts 2"
+  },
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}

@@ -1,0 +1,9 @@
+node_modules/
+output/
+references/
+inputs/
+projects/*/render/
+projects/*/stills/
+projects/*/plan/refs/
+*.log
+.DS_Store

@@ -1,0 +1,77 @@
+name: render
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'projects/jiboner_path/**'
+      - 'engine/**'
+      - 'tools/**'
+      - 'fonts/**'
+      - 'package.json'
+      - '.github/workflows/render.yml'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: System deps (ffmpeg + Chromium libs)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Node deps + Chromium
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Python deps
+        run: pip install numpy scipy pillow
+
+      - name: Render stills (quick sanity check)
+        run: node tools/render.js projects/jiboner_path still 2,12.5,30,70,140,166
+
+      - name: Upload stills
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills
+          path: projects/jiboner_path/stills/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Render video
+        run: python tools/build.py projects/jiboner_path --out output/jiboner_path_final.mp4 --tail 3.5 --parts 2
+
+      - name: Upload finished video
+        uses: actions/upload-artifact@v4
+        with:
+          name: jiboner_path_final
+          path: |
+            output/jiboner_path_final.mp4
+            output/jiboner_path_final_check.jpg
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload render logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: render-logs
+          path: |
+            projects/jiboner_path/render/*.log
+            projects/jiboner_path/render/*.json
+          if-no-files-found: warn
+          retention-days: 7

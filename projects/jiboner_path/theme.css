@@ -1,0 +1,94 @@
+/* theme.css — measured from references/taare_zameen_par (720x1280 Bangla story explainer)
+   palettes taken from that video: warm brown bg, cream panels, brick-red + gold accents. */
+@font-face { font-family: BrandFont; src: url(../../fonts/HindSiliguri-Bold.ttf); }
+:root {
+  --bg: #241A1D; --bg2: #332227; --fg: #F6E7CF; --muted: #C3A897;
+  --card: rgba(51,34,39,.86); --card-border: rgba(246,231,207,.16); --shadow: rgba(0,0,0,.5);
+  --highlight: #E0A45C; --danger: #CB5A42; --success: #6FA97F; --info: #7E9EC4; --accent: #D9825B;
+  --on-highlight: #241A1D; --on-danger: #FFF4E6; --on-success: #12261A; --on-info: #0C1520; --on-accent: #241A1D;
+  --weight: 800; --text-transform: none; --stroke: 5.0px; --stroke-color: rgba(20,10,12,.85); --grain: 0.035;
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect x='24' y='24' width='112' height='112' rx='34' fill='%23F6E7CF' fill-opacity='0.022'/%3E%3C/svg%3E");
+  --vignette: rgba(10,5,7,.62);
+  --glow: rgba(217,130,91,.20);
+  --radius: 24px;
+}
+
+/* 720x1280 vertical: text sizes scaled for the narrower frame */
+body.vertical .h0 { font-size: 140px; }
+body.vertical .h1 { font-size: 106px; }
+body.vertical .h2 { font-size: 84px; }
+body.vertical .h3 { font-size: 66px; }
+body.vertical .h4 { font-size: 52px; }
+body.vertical .p  { font-size: 36px; }
+body.vertical .center, body.vertical .zone { padding: 150px 56px 400px 56px; gap: 22px; }
+body.vertical #cap { left: 44px; right: 84px; top: auto; bottom: 196px; height: 190px;
+  font-size: 46px; line-height: 1.15; -webkit-text-stroke: 5px var(--stroke-color); }
+body.vertical .pill { font-size: 28px; padding: 8px 22px 4px; }
+body.vertical .stamp { border-width: 7px; padding: 10px 26px 6px; }
+
+/* cream headline strip (the reference's top bar) */
+.topbar { position: absolute; left: 22px; right: 22px; top: 20px; z-index: 56;
+  background: #F2E3CC; color: #2A1D21; border-radius: 16px; padding: 12px 20px 8px;
+  font-size: 27px; line-height: 1.25; text-align: center; letter-spacing: .2px;
+  -webkit-text-stroke: 0; box-shadow: 0 12px 30px rgba(0,0,0,.35);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.topbar b { font-size: 27px; }
+.topbar .chap { background: #CB5A42; color: #FFF4E6; border-radius: 999px; padding: 4px 14px 2px; font-size: 21px; white-space: nowrap; }
+.brand { color: #CB5A42; font-size: 22px; letter-spacing: .5px; white-space: nowrap; }
+
+/* label box like the reference's bottom caption chips */
+.chip { display: inline-block; border-radius: 14px; padding: 8px 20px 4px; font-size: 30px;
+  background: rgba(36,26,29,.9); border: 2px solid var(--card-border); color: var(--fg); -webkit-text-stroke: 0; }
+.chip.red { background: #CB5A42; color: #FFF4E6; border-color: transparent; }
+.chip.cream { background: #F2E3CC; color: #2A1D21; border-color: transparent; }
+
+.note { background: #F2E3CC; color: #241A1D; border-radius: 10px; padding: 18px 24px 12px;
+  font-size: 34px; line-height: 1.3; -webkit-text-stroke: 0; transform: rotate(-1.2deg);
+  box-shadow: 0 18px 40px rgba(0,0,0,.45); }
+.note b { color: #A83B2B; }
+
+.avatar { width: 128px; height: 128px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 58px; color: #241A1D; border: 4px solid rgba(246,231,207,.35); box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+.who { display: flex; align-items: center; gap: 18px; }
+.who .nm { font-size: 40px; line-height: 1.1; }
+.who .rl { font-size: 26px; color: var(--muted); -webkit-text-stroke: 0; }
+
+.rule { display: flex; align-items: center; gap: 22px; width: 600px; background: var(--card);
+  border: 2px solid var(--card-border); border-radius: 22px; padding: 18px 24px; box-shadow: 0 18px 46px var(--shadow); }
+.rule .n { flex: 0 0 84px; height: 84px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 44px; background: var(--highlight); color: var(--on-highlight); }
+.rule .tx { font-size: 33px; line-height: 1.22; text-align: left; -webkit-text-stroke: 0; }
+
+.split { width: 560px; height: 6px; background: rgba(246,231,207,.25); border-radius: 3px; }
+.crack { position: absolute; left: 50%; top: 50%; width: 6px; height: 300px; background: var(--danger);
+  transform: translate(-50%,-50%) rotate(14deg); border-radius: 3px; box-shadow: 0 0 24px var(--danger); }
+
+/* ---------- illustrated shots (flat-vector cast, reference framing) ---------- */
+.shot { background: #2A1E1C; }
+.shot .setSvg, .setSvg { width: 100%; height: 100%; display: block; }
+.shot .cast { position: absolute; transition: none; }
+.shot .cast svg { width: 100%; height: 100%; display: block; }
+.shot .sh { position: absolute; }
+.narr { position: absolute; background: #4B1B1E; color: #F7E7CE; border-radius: 15px;
+  padding: 10px 20px 6px; font-size: 27px; line-height: 1.25; text-align: center;
+  -webkit-text-stroke: 0; letter-spacing: 0; box-shadow: 0 14px 34px rgba(0,0,0,.45);
+  border: 2px solid rgba(247,231,206,.10); z-index: 20; }
+.narr b { color: #F0B26B; }
+.say { position: absolute; background: #F2E3CC; color: #2A1D21; border-radius: 13px;
+  padding: 7px 14px 4px; font-size: 21px; line-height: 1.2; text-align: center; max-width: 380px;
+  -webkit-text-stroke: 0; box-shadow: 0 12px 28px rgba(0,0,0,.42); z-index: 20; }
+.say b { display: block; font-size: 17px; color: #A83B2B; margin-bottom: 3px; letter-spacing: .5px; }
+.ntag { position: absolute; background: #3A1418; color: #EDAE68; font-size: 21px;
+  padding: 3px 14px 1px; border-radius: 9px; z-index: 9; -webkit-text-stroke: 0;
+  box-shadow: 0 8px 18px rgba(0,0,0,.4); }
+.brandtag { position: absolute; font-size: 22px; color: #EFDCC2; opacity: .85; -webkit-text-stroke: 0;
+  letter-spacing: .5px; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+.bigNum { position: absolute; font-size: 190px; line-height: .9; color: #E0A45C;
+  -webkit-text-stroke: 0; z-index: 25; text-shadow: 0 16px 40px rgba(0,0,0,.55); }
+.rulebar { position: absolute; display: flex; align-items: center; gap: 16px; width: 580px;
+  background: #F2E3CC; color: #2A1D21; border: 2px solid rgba(42,29,33,.12); border-radius: 18px;
+  padding: 14px 20px; font-size: 27px; line-height: 1.24; z-index: 22; -webkit-text-stroke: 0;
+  box-shadow: 0 12px 26px rgba(0,0,0,.42); }
+.rulebar .n { flex: 0 0 62px; height: 62px; border-radius: 50%; display: flex; align-items: center;
+  justify-content: center; font-size: 32px; font-weight: 700; }
+.say em { font-style: normal; color: #A83B2B; }
