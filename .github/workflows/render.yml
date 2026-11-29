@@ -88,7 +88,13 @@ jobs:
 
       - name: Render video
         if: ${{ !inputs.stills_only }}
-        run: python tools/build.py "projects/${{ steps.v.outputs.project }}" --out "output/${{ steps.v.outputs.project }}_final.mp4" --tail "${{ steps.v.outputs.tail }}" --parts "${{ steps.v.outputs.parts }}"
+        run: |
+          PROJ="${{ steps.v.outputs.project }}"
+          MUSIC=""
+          if [ -f "projects/$PROJ/assets/music.mp3" ]; then
+            MUSIC="--music projects/$PROJ/assets/music.mp3 --music-db -22"
+          fi
+          python tools/build.py "projects/$PROJ" --out "output/${PROJ}_final.mp4" --tail "${{ steps.v.outputs.tail }}" --parts "${{ steps.v.outputs.parts }}" $MUSIC
 
       - name: Upload finished video
         if: ${{ !inputs.stills_only }}

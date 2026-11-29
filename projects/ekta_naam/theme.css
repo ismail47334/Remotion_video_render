@@ -21,8 +21,9 @@ body.vertical .h3 { font-size: 66px; }
 body.vertical .h4 { font-size: 52px; }
 body.vertical .p  { font-size: 36px; }
 body.vertical .center, body.vertical .zone { padding: 150px 56px 400px 56px; gap: 22px; }
-body.vertical #cap { left: 44px; right: 84px; top: auto; bottom: 196px; height: 190px;
-  font-size: 46px; line-height: 1.15; -webkit-text-stroke: 5px var(--stroke-color); }
+/* caption sits at ~60% height like the reference, centred, auto-width pill */
+body.vertical #cap { left: 30px; right: 30px; top: auto; bottom: 452px; height: auto; min-height: 0;
+  font-size: 48px; line-height: 1.15; -webkit-text-stroke: 0; }
 body.vertical .pill { font-size: 28px; padding: 8px 22px 4px; }
 body.vertical .stamp { border-width: 7px; padding: 10px 26px 6px; }
 
@@ -94,17 +95,18 @@ body.vertical .stamp { border-width: 7px; padding: 10px 26px 6px; }
 .say em { font-style: normal; color: #A83B2B; }
 
 /* ===== Law 7 «একটা নাম» — look sample ===== */
-:root { --highlight: #EAC255; }
+/* reference caption keywords: leaf green (not gold) */
+:root { --highlight: #B8D24A; }
 
 /* author at 720x1280, output at 1080x1920 (config.json) by scaling the stage 1.5x.
    #stage keeps its authored size and is scaled; every element lives inside it,
    so all px values stay in 720x1280 space. */
 body.vertical #stage { width: 720px; height: 1280px; transform: scale(1.5); transform-origin: 0 0; }
 
-/* reference-style bottom caption bar: dark green, white words, gold keywords */
-body.vertical #cap > div { background: rgba(17,34,26,.94); color: #FFFFFF;
-  border: 2px solid rgba(201,162,39,.34); border-radius: 18px; padding: 16px 30px;
-  box-shadow: 0 14px 30px rgba(0,0,0,.45); }
+/* reference-style subtitle: near-black green pill, white bold words, green keywords */
+body.vertical #cap > div { background: rgba(6,24,18,.93); color: #FFFFFF;
+  border: 0; border-radius: 18px; padding: 16px 34px 12px; max-width: 660px;
+  box-shadow: 0 16px 34px rgba(0,0,0,.5); }
 body.vertical #cap { font-weight: 700; }
 
 /* small green location / topic chip (top-left of a shot) */
