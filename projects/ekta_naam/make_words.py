@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """Build words.js + lip.js for ekta_naam from the SRT of the voice.
 
-Usage: python make_words.py <srt> <out_words_js> <out_lip_js> [max_end_seconds]
+Usage: python make_words.py <srt> <out_words_js> <out_lip_js> [duration_seconds]
+
+- duration_seconds : total video seconds (voice + silent tail). Default = last
+  word end + 3.0 s (end card). Controls the lip.js frame count only.
 
 - words.js  : const WORDS=[["word", start, end], ...]   (captions read this)
 - lip.js    : const LIP=[...]  per-30fps-frame mouth opening (approx from word times)
 """
 import sys, re, json
 
-srt, out_w, out_l, max_end = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]) if len(sys.argv) > 4 else 1e9
+srt, out_w, out_l = sys.argv[1], sys.argv[2], sys.argv[3]
+dur_arg = float(sys.argv[4]) if len(sys.argv) > 4 else None
 
 
 def ts(s):
@@ -35,8 +39,6 @@ for b in cues:
         continue
     a, c = [x.strip() for x in tsline.split('-->')]
     t0, t1 = ts(a), ts(c)
-    if t0 >= max_end:
-        continue
     text = ' '.join(x for x in b if '-->' not in x and not x.strip().isdigit()).strip()
     toks = [t for t in re.split(r'\s+', text) if t and re.search(r'[\w\u0980-\u09FF]', t)]
     n = len(toks)
@@ -49,7 +51,7 @@ with open(out_w, 'w', encoding='utf-8') as f:
     f.write('const WORDS=' + json.dumps(words, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
 # ---- approximate lip envelope (no forced alignment for law7)
-duration = 24.30
+duration = dur_arg if dur_arg is not None else (words[-1][2] + 3.0)
 nf = int(duration * 30) + 3
 lip = [0.0] * nf
 PAT = [0.85, 0.4, 0.7, 0.3, 0.6, 0.45]
