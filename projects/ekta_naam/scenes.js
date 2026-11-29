@@ -51,7 +51,7 @@ function topchip(sh, text, t, o = {}) {
   return node;
 }
 function punchText(sh, txt, t, style, o = {}) {
-  const node = el('div', '', txt, sh.ov, style);
+  const node = el('div', '', txt, sh.ov, style + ';white-space:nowrap');
   A(node, [{ opacity: 0, transform: 'translateX(-50%) scale(1.6)' },
     { opacity: 1, transform: 'translateX(-50%) scale(1)' }], t, .38, EO);
   if (o.out != null) A(node, [{ opacity: 1 }, { opacity: 0 }], o.out, .25, EIO, 'forwards');
@@ -121,13 +121,13 @@ sfx(6.9, 'boom'); punch(6.9); shake(6.95);
 sh = shot(7.90, 14.60, 'office');
 camera(sh, [[7.90, 1.06, 0, -6], [14.60, 1.0, 0, 0]]);
 add(sh, 'rashed', 30, 7.95, 'wide', { expr: [[0, 'soft'], [10.8, 'think'], [12.6, 'soft']] });
-ntag(sh, 'রাশেদ · টিম লিড', 30, 8.4, 250);
+ntag(sh, 'রাশেদ · টিম লিড', 30, 8.4, 410);
 topchip(sh, 'বিজ্ঞাপন এজেন্সি', 8.2, { out: 14.5 });
 sfx(8.4, 'tick');
 /* the man who takes the credit */
 add(sh, 'boss', 74, 11.30, 'wide', { flip: true, enter: { t: 11.30, from: 'right', d: .55 },
   expr: [[0, 'neutral'], [12.2, 'soft']], bob: .7 });
-ntag(sh, 'বস', 74, 11.8, 250);
+ntag(sh, 'বস', 74, 11.8, 410);
 punchText(sh, 'নিজের নামে', 12.4,
   'position:absolute;left:50%;top:470px;z-index:25;font-size:82px;color:#F3C65F;' +
   '-webkit-text-stroke:6px rgba(20,10,12,.85);paint-order:stroke fill;transform:translateX(-50%);text-shadow:0 14px 30px rgba(0,0,0,.6)',
@@ -140,7 +140,7 @@ camera(sh, [[14.60, 1.12, 14, -10], [20.60, 1.0, 0, 0]]);
 add(sh, 'rashed', 28, 14.65, 'med', { expr: [[0, 'soft']] });
 add(sh, 'mitu', 72, 14.70, 'med', { flip: true, enter: { t: 14.70, from: 'right', d: .6 },
   expr: [[0, 'worry'], [17.0, 'neutral']], speak: [[17.0, 20.4]], head: [[17.0, -6], [19.4, 3]] });
-ntag(sh, 'মিতু · নতুন', 72, 15.05, 175);
+ntag(sh, 'মিতু · নতুন', 72, 15.05, 410);
 sfx(15.05, 'pop');
 topchip(sh, 'বছর শেষের ক্যাম্পেইন', 16.9, { out: 20.5 });
 
