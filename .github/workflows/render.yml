@@ -2,10 +2,32 @@ name: render
 
 on:
   workflow_dispatch:
+    inputs:
+      project:
+        description: 'Project folder under projects/'
+        required: true
+        default: 'jiboner_path'
+      stills:
+        description: 'Stills to render (comma-separated seconds)'
+        required: false
+        default: '0.8,1.8,3.2,5.6,7.2,9.0,12.6,15.2,18.4,22.0'
+      stills_only:
+        description: 'Only render stills (fast sanity check, no video)'
+        type: boolean
+        required: false
+        default: false
+      tail:
+        description: 'Silent end-card seconds appended'
+        required: false
+        default: '3.5'
+      parts:
+        description: 'Parallel render parts'
+        required: false
+        default: '2'
   push:
     branches: [main]
     paths:
-      - 'projects/jiboner_path/**'
+      - 'projects/**'
       - 'engine/**'
       - 'tools/**'
       - 'fonts/**'
@@ -15,7 +37,7 @@ on:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
 
@@ -40,29 +62,43 @@ jobs:
       - name: Python deps
         run: pip install numpy scipy pillow
 
+      - name: Resolve inputs
+        id: v
+        run: |
+          p='${{ inputs.project }}'; [ -z "$p" ] && p='jiboner_path'
+          echo "project=$p" >> "$GITHUB_OUTPUT"
+          s='${{ inputs.stills }}'; [ -z "$s" ] && s='0.8,1.8,3.2,5.6,7.2,9.0,12.6,15.2,18.4,22.0'
+          echo "stills=$s" >> "$GITHUB_OUTPUT"
+          t='${{ inputs.tail }}'; [ -z "$t" ] && t='3.5'
+          echo "tail=$t" >> "$GITHUB_OUTPUT"
+          n='${{ inputs.parts }}'; [ -z "$n" ] && n='2'
+          echo "parts=$n" >> "$GITHUB_OUTPUT"
+
       - name: Render stills (quick sanity check)
-        run: node tools/render.js projects/jiboner_path still 2,12.5,30,70,140,166
+        run: node tools/render.js "projects/${{ steps.v.outputs.project }}" still "${{ steps.v.outputs.stills }}"
 
       - name: Upload stills
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stills
-          path: projects/jiboner_path/stills/*.jpg
+          name: stills-${{ steps.v.outputs.project }}
+          path: projects/${{ steps.v.outputs.project }}/stills/*.jpg
           if-no-files-found: warn
           retention-days: 7
 
       - name: Render video
-        run: python tools/build.py projects/jiboner_path --out output/jiboner_path_final.mp4 --tail 3.5 --parts 2
+        if: ${{ !inputs.stills_only }}
+        run: python tools/build.py "projects/${{ steps.v.outputs.project }}" --out "output/${{ steps.v.outputs.project }}_final.mp4" --tail "${{ steps.v.outputs.tail }}" --parts "${{ steps.v.outputs.parts }}"
 
       - name: Upload finished video
+        if: ${{ !inputs.stills_only }}
         uses: actions/upload-artifact@v4
         with:
-          name: jiboner_path_final
+          name: ${{ steps.v.outputs.project }}_final
           path: |
-            output/jiboner_path_final.mp4
-            output/jiboner_path_final_check.jpg
-          if-no-files-found: error
+            output/${{ steps.v.outputs.project }}_final.mp4
+            output/${{ steps.v.outputs.project }}_final_check.jpg
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Upload render logs on failure
@@ -71,7 +107,7 @@ jobs:
         with:
           name: render-logs
           path: |
-            projects/jiboner_path/render/*.log
-            projects/jiboner_path/render/*.json
+            projects/${{ steps.v.outputs.project }}/render/*.log
+            projects/${{ steps.v.outputs.project }}/render/*.json
           if-no-files-found: warn
           retention-days: 7
