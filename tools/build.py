@@ -4,6 +4,7 @@ Run from the video-studio folder.
 Full render:
   python tools/build.py projects/<name> [--out output/<name>_final.mp4] [--parts 2]
          [--music inputs/x/music.mp3] [--music-db -22] [--sfx-db -11] [--mute 29.4-30.4,...] [--tail 1.5]
+         [--lufs -14]   # final loudness target (0 disables)
 Fix one scene (keeps everything else, writes a new version, never overwrites the old file):
   python tools/build.py projects/<name> --fix 37.5-42.3 [same audio options]
 
@@ -24,10 +25,27 @@ def probe_dur(f):
 def frames(f):
     return int(subprocess.run(['ffprobe', '-v', 'error', '-count_frames', '-select_streams', 'v', '-show_entries', 'stream=nb_read_frames', '-of', 'csv=p=0', f], capture_output=True, text=True).stdout.strip())
 
+def loudnorm_filter(src, I, TP=-1.5, LRA=11.0):
+    """Two-pass EBU R128 loudness normalization: measure, then apply (YouTube target I=-14 LUFS)."""
+    import re
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', src,
+                        '-af', f'loudnorm=I={I}:TP={TP}:LRA={LRA}:print_format=json',
+                        '-f', 'null', '-'], capture_output=True, text=True)
+    blocks = re.findall(r'\{[^{}]*"input_i"[^{}]*\}', r.stderr, re.S)
+    if not blocks:
+        print('  loudnorm: measurement failed, using single pass'); return f'loudnorm=I={I}:TP={TP}:LRA={LRA}'
+    d = json.loads(blocks[-1])
+    print(f'  loudnorm: measured I={d["input_i"]} LUFS, TP={d["input_tp"]} dBTP, LRA={d["input_lra"]}')
+    return (f'loudnorm=I={I}:TP={TP}:LRA={LRA}'
+            f':measured_I={d["input_i"]}:measured_TP={d["input_tp"]}'
+            f':measured_LRA={d["input_lra"]}:measured_thresh={d["input_thresh"]}'
+            f':offset={d["target_offset"]}:linear=true')
+
 ap = argparse.ArgumentParser()
 ap.add_argument('project'); ap.add_argument('--out'); ap.add_argument('--parts', type=int, default=1)
 ap.add_argument('--music'); ap.add_argument('--music-db', type=float); ap.add_argument('--sfx-db', type=float)
 ap.add_argument('--mute'); ap.add_argument('--tail', type=float); ap.add_argument('--fix')
+ap.add_argument('--lufs', type=float, default=-14.0)   # final loudness target (0 = skip)
 a = ap.parse_args()
 P = os.path.abspath(a.project); name = os.path.basename(P.rstrip('/\\'))
 R = os.path.join(P, 'render'); os.makedirs(R, exist_ok=True)
@@ -96,6 +114,9 @@ else:
     out = a.out or os.path.join(ROOT, 'output', f'{name}_final_v{v}.mp4')
 
 os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
-run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-i', mix, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out])
+AF = []
+if a.lufs and a.lufs != 0:
+    AF = ['-af', loudnorm_filter(mix, a.lufs)]
+run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-i', mix, '-map', '0:v', '-map', '1:a', '-c:v', 'copy'] + AF + ['-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out])
 run([sys.executable, os.path.join(ROOT, 'tools', 'check.py'), out] + (['--silence', a.mute] if a.mute else []))
 print('\nDONE ->', out)
