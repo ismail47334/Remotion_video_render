@@ -44,38 +44,34 @@ def sim(a, b):
 def align(script, hyp):
     n, m = len(script), len(hyp)
     script_n = [norm(w) for w in script]
-    hyp_n = [[norm(w[0]) for w in hyp[k:k + 2]] for k in range(m)]
+    hyp_n = [norm(w[0]) for w in hyp]
     INF = float('inf')
     cost = [[INF] * (m + 1) for _ in range(n + 1)]
     back = [[None] * (m + 1) for _ in range(n + 1)]
     cost[0][0] = 0.0
-    moves = []
     for i in range(n + 1):
         for j in range(m + 1):
             c = cost[i][j]
             if c == INF:
                 continue
-            if i < n and j < m:
-                s = sim(script_n[i], hyp_n[j][0])
-                if s >= 0.45:
-                    nc = c + (1 - s)
-                    if nc < cost[i + 1][j + 1]:
-                        cost[i + 1][j + 1] = nc
-                        back[i + 1][j + 1] = (i, j, 1, 1, s)
-            if i < n and j + 1 < m:
-                s = sim(script_n[i], hyp_n[j][0] + hyp_n[j + 1][0])
-                if s >= 0.55:
-                    nc = c + (1 - s) + .1
-                    if nc < cost[i + 1][j + 2]:
-                        cost[i + 1][j + 2] = nc
-                        back[i + 1][j + 2] = (i, j, 1, 2, s)
-            if i + 1 < n and j < m:
-                s = sim(script_n[i] + script_n[i + 1], hyp_n[j][0])
-                if s >= 0.55:
-                    nc = c + (1 - s) + .1
-                    if nc < cost[i + 2][j + 1]:
-                        cost[i + 2][j + 1] = nc
-                        back[i + 2][j + 1] = (i, j, 2, 1, s)
+            for k in (1, 2, 3, 4):                    # 1 script word  <- k whisper words
+                if i < n and j + k <= m:
+                    joined = ''.join(hyp_n[j:j + k])
+                    s = sim(script_n[i], joined)
+                    if s >= (0.45 if k == 1 else 0.54):
+                        nc = c + (1 - s) + .1 * (k - 1)
+                        if nc < cost[i + 1][j + k]:
+                            cost[i + 1][j + k] = nc
+                            back[i + 1][j + k] = (i, j, 1, k, s)
+            for k in (2, 3, 4):                       # k script words <- 1 whisper word
+                if i + k <= n and j < m:
+                    joined = ''.join(script_n[i:i + k])
+                    s = sim(joined, hyp_n[j])
+                    if s >= 0.54:
+                        nc = c + (1 - s) + .1 * (k - 1)
+                        if nc < cost[i + k][j + 1]:
+                            cost[i + k][j + 1] = nc
+                            back[i + k][j + 1] = (i, j, k, 1, s)
             if i < n:
                 nc = c + .95
                 if nc < cost[i + 1][j]:
@@ -87,6 +83,7 @@ def align(script, hyp):
                     cost[i][j + 1] = nc
                     back[i][j + 1] = (i, j, 0, 1, 0)
     i, j = n, m
+    moves = []
     while i > 0 or j > 0:
         pi, pj, di, dj, s = back[i][j]
         if di and dj:
@@ -96,9 +93,19 @@ def align(script, hyp):
     times, matched = {}, 0
     for pi, pj, di, dj, s in moves:
         a, b = hyp[pj][1], hyp[pj + dj - 1][2]
-        for k in range(di):
-            times[pi + k] = (a, b)
+        if di == 1:
+            times[pi] = (a, b)
             matched += 1
+        else:
+            # split one whisper span across the script words it covers
+            ws = [weight(script[pi + t]) for t in range(di)]
+            tot = sum(ws) or 1
+            cur = a
+            for t in range(di):
+                d = (b - a) * ws[t] / tot
+                times[pi + t] = (round(cur, 3), round(cur + d, 3))
+                cur += d
+            matched += di
     return times, matched
 
 
@@ -159,7 +166,7 @@ def main():
     script = json.load(open(sc, encoding='utf-8'))
     wj = os.path.join(proj, 'whisper.json')
     hyp = run_whisper(src, wj, model)
-    hyp = [h for h in hyp if h[1] is not None]
+    hyp = [[w['text'], w['start_time'], w['end_time']] for w in hyp if w.get('start_time') is not None]
     times, matched = align(script, hyp)
     t = fill(script, times)
     words = [[script[i], t[i][0], t[i][1]] for i in range(len(script))]
