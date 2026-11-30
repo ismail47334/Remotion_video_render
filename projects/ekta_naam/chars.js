@@ -11,7 +11,11 @@ const P = {
   rose: '#CE8294', roseL: '#E9B3BE', blue: '#A7C2DA', blueD: '#7E9CB9',
   cream: '#E4DCCA', creamD: '#C8BFA9', navy: '#313D57',
   green: '#7C9C83', greenD: '#5E7C65', wood: '#8A5A3A', woodD: '#5E3A28',
-  wall: '#6A4738', wallD: '#4B3129', floor: '#6B4430', red: '#9E3A34',
+  woodL: '#B07A50', woodXL: '#D6A273',
+  wall: '#F3EEDB', wallD: '#E7DEC5', wallL: '#FBF7EA',
+  floor: '#C89A6B', floorD: '#A87A50',
+  red: '#9E3A34', curtain: '#D98A9A', curtainD: '#B86B7C',
+  rug: '#C9705F', rug2: '#E7B9A5', leaf: '#5F8460',
   night: '#25314A'
 };
 
@@ -154,17 +158,23 @@ function armSVG(c, side) {
   </g>`;
 }
 
+/* Body is stretched vertically below the neck so the cast reads ~5.6 heads
+   tall like the reference (was 4.4). The head itself keeps its shape, the
+   torso/limbs lengthen. viewBox is 440x1430, feet sit at ~0.988 of it. */
+const BODY_STRETCH = 1.28, NECK_Y = 330;
 function personSVG(key) {
   const c = CH[key];
-  return `<svg class="ch" viewBox="0 0 440 1200" preserveAspectRatio="xMidYMax meet">
-    ${lowerSVG(c)}
-    ${torsoSVG(c)}
-    ${palluSVG(c)}
-    ${dupattaSVG(c)}
-    ${armSVG(c, 'L')}
-    ${armSVG(c, 'R')}
-    <path d="M199 330h42v72h-42z" fill="${c.skin}"/>
-    <path d="M199 330h42v24h-42z" fill="${P.skinD}" opacity=".4"/>
+  return `<svg class="ch" viewBox="0 0 440 1430" preserveAspectRatio="xMidYMax meet">
+    <g transform="translate(0,${NECK_Y}) scale(1,${BODY_STRETCH}) translate(0,${-NECK_Y})">
+      <path d="M199 330h42v112h-42z" fill="${c.skin}"/>
+      <path d="M199 330h42v26h-42z" fill="${P.skinD}" opacity=".4"/>
+      ${lowerSVG(c)}
+      ${torsoSVG(c)}
+      ${palluSVG(c)}
+      ${dupattaSVG(c)}
+      ${armSVG(c, 'L')}
+      ${armSVG(c, 'R')}
+      </g>
     <g class="headG" style="transform-box:view-box;transform-origin:220px 396px;transform:scaleX(${c.hs || 1})">
       ${hairBack(c)}
       ${faceSVG(c)}
@@ -172,6 +182,8 @@ function personSVG(key) {
     </g>
   </svg>`;
 }
+/* figure metrics: head = 232/1430 of the box, head top = 98/1430, eyes = 244/1430 */
+const HEAD_F = 232 / 1430, EYE_IN_HEAD = (244 - 98) / 232, FEET_F = 1413 / 1430;
 
 /* ======================= motion ======================= */
 const KF = (t, keys) => {
@@ -182,6 +194,13 @@ const KF = (t, keys) => {
     if (t <= tb) { let p = (t - ta) / Math.max(.001, tb - ta); p = p * p * (3 - 2 * p); return va + (vb - va) * p; }
   }
   return keys[keys.length - 1][1];
+};
+/* discrete keys (expressions): value of the last key at or before t */
+const KFstep = (t, keys) => {
+  if (!keys || !keys.length) return 0;
+  let v = keys[0][1];
+  for (const [tt, vv] of keys) { if (t >= tt) v = vv; }
+  return v;
 };
 const LIPI = i => (typeof LIP !== 'undefined' && LIP[i]) || 0;
 function mouthOpen(t) {
@@ -195,7 +214,7 @@ let CAST_HOOK = false;
 function castAppend(node, t, opts) {
   const o = Object.assign({ x: 50, y: 0, h: 1080, z: 3 }, opts || {});
   const box = el('div', 'cast', null, node,
-    `left:${o.x}%;bottom:${o.y}px;height:${o.h}px;width:${o.h * 440 / 1200 * 1.06}px;z-index:${o.z}`);
+    `left:${o.x}%;bottom:${o.y}px;height:${o.h}px;width:${o.h * 440 / 1430 * 1.06}px;z-index:${o.z}`);
   box.innerHTML = personSVG(o.key);
   if (o.flip) box.dataset.flip = '1';
   if (o.shadow !== false) {
@@ -273,7 +292,10 @@ function castTick(t) {
     svg.querySelector('.armR').style.transform = `rotate(${angR}deg)`;
     if (h.foreL) svg.querySelector('.foreL').style.transform = `rotate(${KF(t, h.foreL)}deg)`;
     if (h.foreR) svg.querySelector('.foreR').style.transform = `rotate(${KF(t, h.foreR)}deg)`;
-    if (h.expr) setExpr(h, KF(t, h.expr.map(([tt, v]) => [tt, v])));
+    if (h.expr) {                       // expressions are discrete: step, never lerp
+      const e = KFstep(t, h.expr);
+      if (e !== h._e) { h._e = e; setExpr(h, e); }
+    }
 
     const ph = (h.key.charCodeAt(0) * 1.7) % 4;
     const bl = ((t + ph) % (3.2 + (h.key.length % 3) * .8)) < .12;
@@ -291,110 +313,299 @@ function castTick(t) {
 }
 
 /* ======================= sets ======================= */
+/* Locations are bright, furnished flat-vector rooms. Wall/floor split at
+   y = 960 so a character standing at y=90 (wide) has its feet on the floor.
+   Nothing important is drawn between y 720 and 900 (the caption band). */
+
+const R = (x, y, w, h, f, rx = 0, o = '') =>
+  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${o}/>`;
+const CC = (cx, cy, r, f, o = '') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" ${o}/>`;
+const EE = (cx, cy, rx, ry, f, o = '') => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}" ${o}/>`;
+
 function frame(x, y, w, h, inner) {
-  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${P.woodD}"/>
-    <rect x="${x + 7}" y="${y + 7}" width="${w - 14}" height="${h - 14}" rx="3" fill="#E9DCC4"/>${inner}`;
+  return R(x, y, w, h, P.woodD, 6) + R(x + 7, y + 7, w - 14, h - 14, '#F9F4E6', 3) + inner;
 }
-function setSVG(kind, o = {}) {
-  const night = o.night;
-  const wallA = night ? '#3B2C33' : P.wall, wallB = night ? '#2A1F26' : P.wallD;
-  let s = `<svg viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice" class="setSvg">
-    <defs>${G('wallG', [[0, wallA], [1, wallB]])}
-      ${G('floorG', [[0, night ? '#372721' : P.floor], [1, night ? '#241917' : '#4A2C20']])}
-      ${G('lampG', [[0, night ? '#7A5E44' : '#C79B6A', .55], [1, '#C79B6A', 0]])}
-    </defs>
-    <rect width="720" height="1280" fill="url(#wallG)"/>
-    <ellipse cx="360" cy="420" rx="420" ry="360" fill="url(#lampG)" opacity=".5"/>`;
 
-  // ---- door (left), gives the room depth
-  if (kind !== 'office') {
-    s += `<rect x="30" y="146" width="206" height="840" rx="10" fill="${P.woodD}"/>
-      <rect x="46" y="162" width="174" height="824" rx="6" fill="${night ? '#20293A' : '#94694A'}"/>
-      <rect x="58" y="176" width="150" height="796" rx="4" fill="${night ? '#18202E' : '#7E5740'}"/>
-      <rect x="74" y="200" width="118" height="300" rx="4" fill="#000" opacity=".13"/>
-      <rect x="74" y="560" width="118" height="380" rx="4" fill="#000" opacity=".13"/>
-      <circle cx="186" cy="600" r="7" fill="${P.gold}"/>`;
+/* ---------------- props ---------------- */
+function pArt(x, y, w, h, type) {
+  let inner = '';
+  if (type === 'rangoli') {
+    inner = `<g transform="translate(${x + w / 2},${y + h / 2})">${[0, 1, 2, 3, 4, 5, 6, 7].map(i =>
+      `<path d="M0 0 l26 -58 l-26 -16 z" fill="${i % 2 ? '#C9705F' : '#E0A94A'}" transform="rotate(${i * 45})" opacity=".9"/>`).join('')}
+      ${CC(0, 0, 11, '#2E6B5F')}</g>`;
+  } else if (type === 'family') {
+    inner = `${R(x, y, w, h, '#D9E4DE')}
+      <path d="M${x + 8} ${y + h - 8} v${-h * .3} a${w * .18} ${w * .18} 0 0 1 ${w * .36} 0 v${h * .3}z" fill="#2E6B5F"/>
+      ${CC(x + w * .26, y + h * .46, w * .11, '#E6AE80')}
+      <path d="M${x + w * .58} ${y + h - 8} v${-h * .24} a${w * .15} ${w * .15} 0 0 1 ${w * .3} 0 v${h * .24}z" fill="#B5453F"/>
+      ${CC(x + w * .73, y + h * .54, w * .09, '#E6AE80')}`;
+  } else if (type === 'hills') {
+    inner = `${R(x, y, w, h, '#DCE8E4')}<path d="M${x} ${y + h * .8} l${w * .3} ${-h * .32} l${w * .22} ${h * .2} l${w * .2} ${-h * .3} l${w * .28} ${h * .42}z" fill="#6E8F6A"/>
+      ${CC(x + w * .76, y + h * .26, w * .08, '#F2CE7A')}`;
+  } else {
+    inner = `${R(x + 10, y + 10, w - 20, h - 20, '#FCF7E9')}
+      <path d="M${x + w * .3} ${y + h * .62} l${w * .1} ${-h * .18} l${w * .1} ${h * .18}z" fill="#C9A227"/>
+      ${R(x + w * .24, y + h * .66, w * .5, 4, '#8A6552')}
+      ${R(x + w * .3, y + h * .76, w * .36, 4, '#B4A58C')}`;
   }
+  return frame(x, y, w, h, inner);
+}
 
-  // ---- window (right)
-  if (kind !== 'door') {
-    s += `<rect x="448" y="120" width="232" height="300" rx="8" fill="${P.woodD}"/>
-      <rect x="460" y="132" width="208" height="276" fill="${night ? '#1A2438' : '#EFC79B'}"/>
-      <circle cx="620" cy="196" r="26" fill="${night ? '#F0E2C0' : '#FBE3B4'}" opacity=".85"/>
-      <path d="M460 340c40-42 74-40 104-6 22 26 52 24 76-6 10-12 18-16 28-16v90H460z" fill="${night ? '#22304A' : '#8A5A3A'}" opacity=".55"/>
-      <rect x="562" y="132" width="8" height="276" fill="${P.woodD}"/>
-      <rect x="460" y="266" width="208" height="8" fill="${P.woodD}"/>
-      <rect x="440" y="412" width="248" height="18" rx="5" fill="${P.woodD}"/>`;
-    // curtain: hangs on the left edge of the window
-    s += `<path d="M426 104h62v330l-10 10h-42l-10-10z" fill="${P.red}"/>
-      ${[0, 1, 2].map(i => `<path d="M${440 + i * 15} 116v318" stroke="#77282A" stroke-width="5" fill="none" opacity=".38"/>`).join('')}
-      <path d="M426 104h62v22h-62z" fill="#77282A" opacity=".3"/>`;
-  }
-  if (kind === 'door') {
-    s += `<rect x="366" y="70" width="324" height="920" rx="12" fill="${P.woodD}"/>
-      <rect x="384" y="88" width="288" height="884" fill="${night ? '#151B28' : '#2A1C19'}"/>
-      <rect x="470" y="88" width="202" height="884" fill="${night ? '#26303F' : '#6A4A36'}"/>
-      <path d="M470 610h202v362H470z" fill="${night ? '#1B2331' : '#4A3128'}"/>
-      <path d="M470 610l202-40v40z" fill="#000" opacity=".18"/>
-      <rect x="384" y="88" width="88" height="884" rx="4" fill="${night ? '#3A2B33' : '#8A6047'}"/>
-      <rect x="398" y="104" width="60" height="852" rx="3" fill="${night ? '#33262E' : '#7A533A'}"/>
-      <circle cx="458" cy="546" r="7" fill="${P.gold}"/>
-      <rect x="356" y="60" width="344" height="20" rx="4" fill="${P.woodD}"/>`;
-  }
-  // ---- wall cabinet with a few books
-  s += `<rect x="236" y="446" width="150" height="12" fill="${P.woodD}"/>
-    <rect x="248" y="418" width="14" height="28" fill="#8FA98B"/>
-    <rect x="266" y="410" width="12" height="36" fill="#C9A227"/>
-    <rect x="282" y="420" width="16" height="26" fill="#9E3A34"/>
-    <rect x="302" y="414" width="12" height="32" fill="#7C9BB8"/>`;
-  // ---- framed photos
-  s += frame(256, 96, 96, 118, `<circle cx="304" cy="138" r="19" fill="${P.red}" opacity=".85"/><path d="M266 202l34-42 24 28 18-16 24 30z" fill="${P.teal}"/>`);
+function pClock(cx, cy, r) {
+  return `${CC(cx, cy, r, '#FFFDF6', 'stroke="#5E3A28" stroke-width="6"')}
+    ${CC(cx, cy, r * .09, '#5E3A28')}
+    ${[0, 1, 2, 3].map(i => `<path d="M${cx} ${cy - r * .82} v${r * .12}" stroke="#8A7A66" stroke-width="4" transform="rotate(${i * 90} ${cx} ${cy})"/>`).join('')}
+    <path d="M${cx} ${cy} L${cx + r * .4} ${cy - r * .2}" stroke="#3A2A22" stroke-width="5" stroke-linecap="round"/>
+    <path d="M${cx} ${cy} L${cx - r * .08} ${cy - r * .6}" stroke="#3A2A22" stroke-width="7" stroke-linecap="round"/>`;
+}
 
-  if (kind === 'kitchen') {
-    s += `<rect x="242" y="470" width="330" height="14" rx="3" fill="${P.woodD}"/>
-      <rect x="242" y="608" width="330" height="14" rx="3" fill="${P.woodD}"/>`;
-    ['#8FA98B', '#C9A227', '#9E3A34', '#7C9BB8'].forEach((c, i) => {
-      s += `<rect x="${262 + i * 76}" y="${862 - (i % 2) * 8}" width="46" height="${54 + (i % 2) * 8}" rx="8" fill="${c}" opacity=".95"/>
-        <rect x="${268 + i * 76}" y="${852 - (i % 2) * 8}" width="34" height="12" rx="4" fill="${P.woodD}"/>`;
-    });
-    s += `<rect x="0" y="960" width="720" height="20" fill="${P.wood}"/>
-      <rect x="0" y="980" width="720" height="300" fill="${P.woodD}"/>
-      <rect x="430" y="900" width="130" height="60" rx="10" fill="#2E2A28"/>
-      <ellipse cx="495" cy="900" rx="58" ry="10" fill="#4A4240"/>`;
-  }
-  if (kind === 'dining') {
-    s += `<rect x="90" y="880" width="540" height="24" rx="8" fill="${P.wood}"/>
-      <rect x="120" y="904" width="24" height="250" fill="${P.woodD}"/>
-      <rect x="576" y="904" width="24" height="250" fill="${P.woodD}"/>
-      <ellipse cx="230" cy="874" rx="58" ry="11" fill="#EFE6D3"/>
-      <ellipse cx="390" cy="874" rx="58" ry="11" fill="#EFE6D3"/>
-      <ellipse cx="520" cy="874" rx="46" ry="9" fill="#E2D6BF"/>`;
-  }
-  if (kind === 'office') {
-    s += `<rect x="180" y="186" width="170" height="112" rx="6" fill="${P.woodD}"/>
-      <rect x="190" y="196" width="150" height="92" rx="3" fill="#E9DCC4"/>
-      <path d="M206 258h70M206 276h46" stroke="#A7977C" stroke-width="5"/>
-      <rect x="380" y="792" width="310" height="26" rx="6" fill="${P.wood}"/>
-      <rect x="380" y="818" width="310" height="160" fill="${P.woodD}"/>
-      <rect x="440" y="740" width="130" height="54" rx="4" fill="#F1E6D2"/>
-      <rect x="452" y="752" width="76" height="5" fill="#BCAD95"/>
-      <rect x="470" y="766" width="52" height="5" fill="#BCAD95"/>`;
-  }
-  // ---- plant
-  if (kind !== 'office') {
-    s += `<path d="M612 1030c-8-58-4-98 10-134" stroke="#4F6B4A" stroke-width="9" fill="none"/>
-      <path d="M628 902c-40-18-58-50-56-84 34 4 60 28 62 66z" fill="#5F8460"/>
-      <path d="M624 940c34-22 46-56 42-88-30 10-52 40-50 76z" fill="#4F6B4A"/>
-      <rect x="596" y="1028" width="66" height="66" rx="8" fill="${P.woodD}"/>`;
-  }
-  // ---- floor + skirting
-  s += `<rect y="980" width="720" height="300" fill="url(#floorG)"/>
-    <rect y="972" width="720" height="14" fill="#3A241C"/>
-    <path d="M0 1030h720M0 1110h720M0 1190h720" stroke="#000" stroke-width="3" opacity=".16"/>
-    <ellipse cx="360" cy="1250" rx="340" ry="66" fill="#000" opacity=".18"/>
-    <ellipse cx="360" cy="1010" rx="300" ry="42" fill="${night ? '#3A2C3A' : '#7E4A38'}" opacity=".45"/>`;
-  s += `</svg>`;
+function pShelf(x, y, w, o = {}) {
+  let s = R(x, y, w, 12, P.woodD, 3);
+  const books = o.books || ['#2E6B5F', '#C9A227', '#B5453F', '#7C9BB8', '#8FA98B', '#A85A3C'];
+  books.forEach((c, i) => {
+    const bh = 40 + (i * 9) % 22, bw = 14 + (i % 3) * 4;
+    s += R(x + 12 + i * (w - 30) / books.length, y + 12 - bh, bw, bh, c, 2);
+  });
+  if (o.vase) s += `<path d="M${x + w - 40} ${y} c-8-14-8-22 0-32 h20 c8 10 8 18 0 32z" fill="#B4744E"/>`;
   return s;
+}
+
+function pPlant(cx, baseY, sc = 1) {
+  return `<g transform="translate(${cx},${baseY}) scale(${sc})">
+    <path d="M0 -24 C-10 -120 6 -180 20 -238" stroke="#4F6B4A" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M22 -150 c-50-24-74-66-70-110 44 6 78 36 80 88z" fill="${P.leaf}"/>
+    <path d="M18 -205 c44-28 60-74 54-116-40 14-68 54-64 102z" fill="#4F6B4A"/>
+    <path d="M12 -92 c-38-16-54-44-52-78 34 4 58 28 60 66z" fill="#6E9470"/>
+    <path d="M-32 -22 h64 l-8 68 a18 18 0 0 1 -48 0z" fill="#B4744E"/>
+    ${R(-36, -30, 72, 14, '#8A5A3A', 8)}</g>`;
+}
+
+function pDesk(x, y, w, o = {}) {
+  const h = o.h || 24, legH = o.legH || 120;
+  let s = R(x, y, w, h, P.woodL, 6) + R(x, y + h - 6, w, 6, '#8A5A3A');
+  s += R(x + 16, y + h, 18, legH, P.woodD, 3) + R(x + w - 34, y + h, 18, legH, P.woodD, 3);
+  if (o.monitor) {
+    s += R(x + w * .5 - 64, y - 92, 128, 82, '#2E3638', 6)
+      + R(x + w * .5 - 56, y - 84, 112, 64, '#8EC0C4', 3)
+      + R(x + w * .5 - 10, y - 10, 20, 10, '#2E3638')
+      + R(x + w * .5 - 32, y - 2, 64, 8, '#2E3638', 3);
+  }
+  if (o.lamp) {
+    s += `<path d="M${x + 44} ${y} v-52" stroke="#3A3A3A" stroke-width="7"/>
+      <path d="M${x + 20} ${y - 48} h48 l-10 -30 h-28z" fill="#E0A94A"/>
+      ${EE(x + 44, y - 6, 26, 7, '#3A3A3A')}`;
+  }
+  if (o.papers !== false) s += R(x + w * .16, y - 9, 58, 11, '#FCF7E9', 2);
+  if (o.mug) s += R(x + w * .8, y - 24, 24, 26, '#C9705F', 4)
+    + `<path d="M${x + w * .8 + 24} ${y - 18} a9 9 0 0 1 0 14" stroke="#C9705F" stroke-width="5" fill="none"/>`;
+  return s;
+}
+
+function pSofa(x, y, w, c = '#2E6B5F') {
+  return `${R(x + 6, y + 8, w - 12, 92, c, 14)}
+    ${R(x, y - 34, w, 46, c, 14)}
+    ${R(x + w * .16, y - 28, 48, 36, P.curtain, 9, `transform="rotate(-8 ${x + w * .2} ${y - 6})"`)}
+    ${R(x + w * .55, y - 30, 48, 38, '#E9CE74', 9, `transform="rotate(6 ${x + w * .6} ${y - 4})"`)}
+    ${R(x + 10, y + 96, 16, 36, P.woodD, 3)}${R(x + w - 26, y + 96, 16, 36, P.woodD, 3)}`;
+}
+
+function pCurtains(x, y, h, c = P.curtain) {
+  return `<path d="M${x} ${y} h52 v${h} l-12 12 h-28 l-12 -12z" fill="${c}"/>
+    ${[0, 1, 2].map(i => `<path d="M${x + 13 + i * 13} ${y + 12} v${h - 18}" stroke="${P.curtainD}" stroke-width="5" fill="none" opacity=".4"/>`).join('')}
+    ${R(x, y, 52, 18, P.curtainD, 0, 'opacity=".35"')}`;
+}
+
+function pWindow(x, y, w, h, night) {
+  const sky = night ? '#22304A' : '#F7DFAE';
+  return `${R(x - 12, y - 12, w + 24, h + 24, P.woodD, 8)}
+    ${R(x, y, w, h, sky, 2)}
+    ${night
+      ? CC(x + w * .68, y + h * .24, 20, '#F0E2C0', 'opacity=".9"')
+        + [0, 1, 2, 3].map(i => CC(x + w * (.2 + i * .17), y + h * (.14 + (i % 2) * .12), 3, '#FFF', 'opacity=".75"')).join('')
+      : CC(x + w * .72, y + h * .22, 24, '#FBE3B4', 'opacity=".95"')
+        + `<path d="M${x} ${y + h * .8} c${w * .2} ${-h * .18} ${w * .34} ${-h * .16} ${w * .48} ${-2} c${w * .16} ${-h * .14} ${w * .34} ${-h * .08} ${w * .52} ${h * .04} v${h * .16} H${x}z" fill="#8A5A3A" opacity=".3"/>`}
+    ${R(x + w / 2 - 4, y, 8, h, P.woodD)}${R(x, y + h / 2 - 4, w, 8, P.woodD)}
+    ${R(x - 22, y + h, w + 44, 14, P.woodD, 4)}
+    ${pCurtains(x - 58, y - 30, h + 56)}${pCurtains(x + w + 6, y - 30, h + 56)}`;
+}
+
+function pDoor(x, y, w, h, night) {
+  return `${R(x - 14, y - 14, w + 28, h + 14, P.woodD, 8)}
+    ${R(x, y, w, h, night ? '#6A4A36' : '#A97050', 2)}
+    ${R(x + 14, y + 20, w - 28, h * .32, '#000', 3, 'opacity=".10"')}
+    ${R(x + 14, y + 20 + h * .4, w - 28, h * .4, '#000', 3, 'opacity=".10"')}
+    ${CC(x + w - 24, y + h * .52, 7, P.gold)}
+    ${R(x - 24, y - 26, w + 48, 16, P.woodD, 4)}`;
+}
+
+function pRug(cx, cy, w, c = P.rug) {
+  return `${EE(cx, cy, w / 2, w * .12, c, 'opacity=".92"')}
+    ${EE(cx, cy, w * .37, w * .085, P.rug2, 'opacity=".5"')}
+    ${EE(cx, cy, w * .16, w * .035, '#FBF4E4', 'opacity=".45"')}`;
+}
+
+function pLamp(cx, cy) {
+  return `<path d="M${cx} ${cy} v-64" stroke="#3A3A3A" stroke-width="6"/>
+    <path d="M${cx - 30} ${cy - 58} h60 l-12 -34 h-36z" fill="#E0A94A"/>
+    ${EE(cx, cy + 2, 24, 6, '#3A3A3A')}`;
+}
+
+function pSticky(x, y, w, h, c, txt) {
+  return `${R(x, y, w, h, c, 4, `transform="rotate(-2 ${x} ${y})"`)}
+    ${R(x + 8, y + 10, w - 16, 4, '#000', 0, 'opacity=".18"')}
+    ${txt ? `<text x="${x + w / 2}" y="${y + h - 12}" font-size="22" text-anchor="middle" fill="#4A3A30" font-family="BrandFont">${txt}</text>` : ''}`;
+}
+
+/* ---------------- the rooms ---------------- */
+function setSVG(kind, o = {}) {
+  const night = !!o.night;
+  const U = 'k' + (++UID) + '_';
+  const wallA = night ? '#5C6473' : P.wallL;
+  const wallB = night ? '#464E5B' : P.wallD;
+  const floorA = night ? '#7A6450' : P.floor;
+  const floorB = night ? '#5A4A3C' : P.floorD;
+
+  let s = `<svg viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice" class="setSvg">
+    <defs>
+      ${G(U + 'wG', [[0, wallA], [1, wallB]])}
+      ${G(U + 'fG', [[0, floorA], [1, floorB]])}
+      <radialGradient id="${U}lampGlow" cx="50%" cy="28%" r="72%">
+        <stop offset="0" stop-color="#FFE3A8" stop-opacity="${night ? .26 : .34}"/>
+        <stop offset="1" stop-color="#FFE3A8" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="720" height="1280" fill="url(#${U}wG)"/>
+    <rect width="720" height="1280" fill="url(#${U}lampGlow)"/>
+    <rect y="960" width="720" height="320" fill="url(#${U}fG)"/>
+    <path d="M0 1006h720M0 1066h720M0 1138h720M0 1224h720" stroke="#000" stroke-width="3" opacity="${night ? '.14' : '.10'}"/>
+    <rect y="946" width="720" height="16" fill="${night ? '#5A483C' : '#EFE6CE'}"/>
+    <rect y="960" width="720" height="7" fill="#7A5A44" opacity=".25"/>`;
+
+  /* ---------- office / boardroom ---------- */
+  if (kind === 'office' || kind === 'boardroom') {
+    s += pDoor(24, 180, 172, 766, night);
+    s += pWindow(440, 150, 214, 232, night);
+    s += pArt(250, 168, 168, 128, 'hills');
+    s += pClock(250, 108, 38);
+    s += pShelf(252, 470, 176, { vase: true });
+    if (kind === 'boardroom') {
+      s += `<path d="M150 900 h420 l70 60 H80z" fill="${P.woodL}"/>
+        ${R(96, 960, 528, 22, P.woodD, 4)}
+        <path d="M120 982 l10 150 M600 982 l-10 150" stroke="${P.woodD}" stroke-width="14"/>`;
+    } else {
+      s += pDesk(388, 806, 300, { monitor: true, mug: true });
+      s += `<g transform="translate(520,900)">${R(-42, -8, 84, 14, '#3A3A3A', 5)}${R(-6, 6, 12, 70, '#3A3A3A')}${R(-30, 76, 60, 10, '#3A3A3A', 4)}</g>`;
+    }
+    s += pPlant(70, 1176, 1.05);
+    s += `<ellipse cx="360" cy="1252" rx="360" ry="56" fill="#000" opacity="${night ? '.20' : '.12'}"/>`;
+  }
+
+  /* ---------- living room ---------- */
+  if (kind === 'home') {
+    s += pDoor(36, 200, 156, 746, night);
+    s += pArt(232, 158, 150, 116, 'family');
+    s += pClock(432, 132, 40);
+    s += pWindow(520, 210, 170, 200, night);
+    s += pSofa(196, 866, 330, '#2E6B5F');
+    s += pRug(360, 1186, 520);
+    s += pDesk(560, 856, 150, { papers: true, mug: true });
+    s += `<g transform="translate(300,1136)">${R(-70, 0, 140, 16, P.woodL, 5)}${R(-58, 14, 12, 54, P.woodD)}${R(46, 14, 12, 54, P.woodD)}
+      ${R(-58, -8, 66, 10, '#FBF6E8', 2)}${R(-56, -16, 54, 10, '#F3E9D2', 2)}</g>`;
+    s += pPlant(676, 1170, .92);
+  }
+
+  /* ---------- bedroom ---------- */
+  if (kind === 'bedroom') {
+    s += pWindow(40, 190, 180, 210, night);
+    s += pArt(300, 176, 132, 104, 'rangoli');
+    s += `<rect x="196" y="742" width="420" height="26" rx="8" fill="${P.woodD}"/>
+      <rect x="196" y="768" width="420" height="70" rx="6" fill="#F6EEDE"/>
+      <rect x="196" y="838" width="420" height="150" rx="8" fill="#E4D6BC"/>
+      <rect x="196" y="880" width="420" height="52" rx="6" fill="${P.curtain}"/>
+      <rect x="196" y="900" width="420" height="30" rx="6" fill="${P.curtainD}" opacity=".55"/>
+      ${R(230, 786, 96, 46, '#FBF3E2', 12)}
+      ${R(350, 786, 96, 46, '#FBF3E2', 12)}
+      ${R(468, 786, 96, 46, '#FBF3E2', 12)}
+      ${R(150, 930, 46, 30, P.woodD, 4)}${R(616, 930, 46, 30, P.woodD, 4)}
+      <rect x="196" y="742" width="420" height="16" rx="6" fill="#FBF3E2"/>`;
+    s += pDesk(596, 756, 116, { lamp: true, papers: false, legH: 150 });
+    s += pRug(360, 1188, 480, '#C9705F');
+  }
+
+  /* ---------- kitchen ---------- */
+  if (kind === 'kitchen') {
+    s += pWindow(430, 160, 190, 190, night);
+    s += `<rect x="40" y="330" width="330" height="20" rx="4" fill="${P.woodD}"/>`;
+    s += [0, 1, 2, 3].map(i =>
+      `<rect x="${58 + i * 78}" y="250" width="64" height="80" rx="6" fill="#EFE3CB" stroke="#C9B79A" stroke-width="3"/>
+       <path d="M${58 + i * 78} 286 h64" stroke="#C9B79A" stroke-width="3"/>`).join('');
+    s += `<rect x="0" y="836" width="720" height="26" rx="4" fill="#E9E1CE"/>
+      <rect x="0" y="862" width="720" height="98" fill="#D8CDB4"/>
+      ${[0, 1, 2, 3, 4].map(i => `<rect x="${24 + i * 140}" y="880" width="116" height="64" rx="6" fill="#E7DDC6" stroke="#C2B498" stroke-width="3"/>`).join('')}
+      <rect x="0" y="836" width="720" height="10" fill="#B5453F" opacity=".85"/>`;
+    s += pShelf(56, 640, 150) + pShelf(230, 640, 150);
+    s += `<ellipse cx="470" cy="836" rx="70" ry="10" fill="#8A8A86"/><rect x="410" y="806" width="120" height="30" rx="6" fill="#B9B7AE"/>
+      <path d="M470 806 v-18" stroke="#8A8A86" stroke-width="8"/>`;
+    s += pPlant(650, 1170, .85);
+  }
+
+  /* ---------- study (writing / new rule) ---------- */
+  if (kind === 'study') {
+    s += pWindow(462, 178, 200, 214, night);
+    s += pArt(240, 166, 148, 112, 'rangoli');
+    s += `<rect x="40" y="250" width="150" height="330" fill="${P.woodD}" opacity=".9"/>
+      ${[0, 1, 2].map(i => `<rect x="52" y="${268 + i * 106}" width="126" height="16" rx="3" fill="${P.woodL}"/>`).join('')}
+      ${[0, 1, 2, 3].map(i => `<rect x="${58 + i * 26}" y="${222 - (i % 2) * 8}" width="18" height="${38 + (i % 2) * 8}" fill="${['#2E6B5F', '#C9A227', '#B5453F', '#7C9BB8'][i]}"/>`).join('')}
+      ${[0, 1, 2].map(i => `<rect x="${70 + i * 30}" y="${360 - (i % 2) * 10}" width="20" height="${44 + (i % 2) * 10}" fill="${['#8FA98B', '#A85A3C', '#2E6B5F'][i]}"/>`).join('')}`;
+    s += pDesk(210, 830, 340, { lamp: true, mug: true, papers: false });
+    s += pSticky(300, 792, 74, 34, '#F6E7A8');
+    s += pSticky(392, 796, 74, 34, '#CFE3C8');
+    s += pPlant(628, 1174, .95);
+    s += pRug(360, 1200, 420);
+  }
+
+  /* ---------- library (law chapter) ---------- */
+  if (kind === 'library') {
+    const rows = [140, 300, 460, 620, 780];
+    [40, 560].forEach(bx => {
+      s += R(bx, 120, 120, 846, '#7A4A32', 6);
+      rows.forEach(ry => {
+        s += R(bx + 10, ry, 100, 14, P.woodL, 3);
+        for (let i = 0; i < 5; i++) {
+          const bh = 44 + ((i * 13 + ry) % 26);
+          s += R(bx + 14 + i * 18, ry - bh + 14, 14, bh, ['#2E6B5F', '#C9A227', '#B5453F', '#7C9BB8', '#8FA98B', '#A85A3C'][(i + ry) % 6], 2);
+        }
+      });
+    });
+    s += `<rect x="188" y="742" width="344" height="18" rx="4" fill="${P.woodD}"/>
+      <rect x="188" y="760" width="344" height="120" fill="#6B4430" rx="4"/>
+      <rect x="230" y="700" width="86" height="42" rx="4" fill="#7C2331"/>
+      <rect x="244" y="708" width="58" height="6" rx="2" fill="#E9CE74"/>
+      <rect x="350" y="712" width="60" height="30" rx="4" fill="#2E6B5F"/>
+      ${pLamp(470, 742)}`;
+    s += pRug(360, 1170, 460, '#8A5A3A');
+  }
+
+  /* ---------- doorway (exit / cutaway) ---------- */
+  if (kind === 'door') {
+    s += `<rect x="0" y="0" width="720" height="960" fill="#E7DCC2"/>
+      <rect x="196" y="150" width="330" height="810" rx="10" fill="${P.woodD}"/>
+      <rect x="214" y="168" width="294" height="792" fill="${night ? '#1B2331' : '#F2E7CC'}"/>
+      <rect x="214" y="700" width="294" height="260" fill="#000" opacity=".08"/>
+      ${pPlant(568, 990, 1.1)}
+      <rect x="0" y="960" width="720" height="320" fill="url(#${U}fG)"/>`;
+  }
+
+  /* ---------- end card ---------- */
+  if (kind === 'endcard') {
+    s = `<svg viewBox="0 0 720 1280" preserveAspectRatio="xMidYMid slice" class="setSvg">
+      <defs>${G(U + 'ecG', [[0, '#FBF3DF'], [1, '#F0E2C6']])}</defs>
+      <rect width="720" height="1280" fill="url(#${U}ecG)"/>
+      ${[0, 1, 2, 3, 4, 5].map(i => CC(70 + i * 118, 140 + (i % 2) * 60, 26 + (i % 3) * 10, ['#2E6B5F', '#C9705F', '#E0A94A', '#D98A9A'][i % 4], 'opacity=".16"')).join('')}
+      <rect y="960" width="720" height="320" fill="url(#${U}fG)"/>
+      <rect y="946" width="720" height="16" fill="#EFE6CE"/>`;
+  }
+
+  return s + '</svg>';
 }
 
 /* ======================= shots, camera, text ======================= */

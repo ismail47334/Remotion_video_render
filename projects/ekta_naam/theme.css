@@ -8,7 +8,7 @@
   --on-highlight: #241A1D; --on-danger: #FFF4E6; --on-success: #12261A; --on-info: #0C1520; --on-accent: #241A1D;
   --weight: 800; --text-transform: none; --stroke: 5.0px; --stroke-color: rgba(20,10,12,.85); --grain: 0.035;
   --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Crect x='24' y='24' width='112' height='112' rx='34' fill='%23F6E7CF' fill-opacity='0.022'/%3E%3C/svg%3E");
-  --vignette: rgba(10,5,7,.62);
+  --vignette: rgba(10,5,7,.42);
   --glow: rgba(217,130,91,.20);
   --radius: 24px;
 }
@@ -22,8 +22,8 @@ body.vertical .h4 { font-size: 52px; }
 body.vertical .p  { font-size: 36px; }
 body.vertical .center, body.vertical .zone { padding: 150px 56px 400px 56px; gap: 22px; }
 /* caption sits at ~60% height like the reference, centred, auto-width pill */
-body.vertical #cap { left: 30px; right: 30px; top: auto; bottom: 452px; height: auto; min-height: 0;
-  font-size: 48px; line-height: 1.15; -webkit-text-stroke: 0; }
+body.vertical #cap { left: 40px; right: 40px; bottom: 446px; top: auto; height: auto; min-height: 0;
+  font-size: 32px; font-weight: 800; line-height: 1.22; -webkit-text-stroke: 0; }
 body.vertical .pill { font-size: 28px; padding: 8px 22px 4px; }
 body.vertical .stamp { border-width: 7px; padding: 10px 26px 6px; }
 
@@ -82,8 +82,10 @@ body.vertical .stamp { border-width: 7px; padding: 10px 26px 6px; }
 .ntag { position: absolute; background: #3A1418; color: #EDAE68; font-size: 21px;
   padding: 3px 14px 1px; border-radius: 9px; z-index: 9; -webkit-text-stroke: 0;
   box-shadow: 0 8px 18px rgba(0,0,0,.4); }
-.brandtag { position: absolute; font-size: 22px; color: #EFDCC2; opacity: .85; -webkit-text-stroke: 0;
-  letter-spacing: .5px; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
+.brandtag { position: absolute; left: 44px; top: 58px; z-index: 61; font-size: 30px; font-weight: 800;
+  color: #FFFFFF; opacity: .95; -webkit-text-stroke: 0; letter-spacing: .4px;
+  text-shadow: 0 2px 3px rgba(0,0,0,.9), 0 5px 16px rgba(0,0,0,.6); display: flex; align-items: center; gap: 12px; }
+.brandtag::before { content: ''; width: 13px; height: 13px; border-radius: 50%; background: #EAC255; display: block; flex: 0 0 13px; }
 .bigNum { position: absolute; font-size: 190px; line-height: .9; color: #E0A45C;
   -webkit-text-stroke: 0; z-index: 25; text-shadow: 0 16px 40px rgba(0,0,0,.55); }
 .rulebar { position: absolute; display: flex; align-items: center; gap: 16px; width: 580px;
@@ -103,15 +105,19 @@ body.vertical .stamp { border-width: 7px; padding: 10px 26px 6px; }
    so all px values stay in 720x1280 space. */
 body.vertical #stage { width: 720px; height: 1280px; transform: scale(1.5); transform-origin: 0 0; }
 
-/* reference-style subtitle: near-black green pill, white bold words, green keywords */
-body.vertical #cap > div { background: rgba(6,24,18,.93); color: #FFFFFF;
-  border: 0; border-radius: 18px; padding: 16px 34px 12px; max-width: 660px;
-  box-shadow: 0 16px 34px rgba(0,0,0,.5); }
-body.vertical #cap { font-weight: 700; }
+/* reference-style subtitle: near-black green pill, white bold words, gold+green keywords */
+body.vertical #cap > div { background: #18231B; color: #FFFFFF;
+  border: 1px solid rgba(255,255,255,.10); border-radius: 14px; padding: 10px 22px 7px; max-width: 560px;
+  box-shadow: 0 12px 26px rgba(0,0,0,.42); }
+body.vertical #cap span { margin: 0 .10em; }
 
-/* small green location / topic chip (top-left of a shot) */
-.topchip { position: absolute; left: 26px; top: 26px; z-index: 30; display: inline-flex; align-items: center; gap: 10px;
-  background: rgba(46,107,95,.96); color: #F3EBDD; border-radius: 999px; padding: 8px 22px 5px; font-size: 26px;
-  letter-spacing: .3px; box-shadow: 0 10px 24px rgba(0,0,0,.45); -webkit-text-stroke: 0; }
+/* WebView/Chromium quirk: mix-blend-mode on #grain swallows any layer painted
+   above it (the caption pill). Grain stays, blending is off. */
+#grain { mix-blend-mode: normal; }
+
+/* small green location / topic chip (sits under the watermark, above the cast) */
+.topchip { position: absolute; left: 40px; top: 112px; z-index: 30; display: inline-flex; align-items: center; gap: 10px;
+  background: rgba(24,35,27,.95); color: #F3EBDD; border-radius: 12px; padding: 7px 20px 5px; font-size: 24px;
+  letter-spacing: .3px; box-shadow: 0 10px 24px rgba(0,0,0,.35); -webkit-text-stroke: 0; }
 .topchip .dot { width: 14px; height: 14px; border-radius: 50%; background: #EAC255; display: block; }
 .goldtag { color: #EAC255; }
