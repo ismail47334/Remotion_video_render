@@ -1,0 +1,114 @@
+name: render-toon
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Project folder under projects/ (e.g. projects/salma)'
+        required: true
+        default: 'projects/salma'
+      stills_only:
+        description: 'Render stills only (quick visual check)'
+        type: boolean
+        required: false
+        default: false
+      workers:
+        description: 'Parallel render workers'
+        required: false
+        default: '4'
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: System dependencies (ffmpeg)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Node dependencies & Playwright Chromium
+        run: |
+          cd toon-engine
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Python dependencies
+        run: pip install numpy scipy soundfile pillow
+
+      - name: Resolve project path & name
+        id: proj
+        run: |
+          P="${{ inputs.project }}"
+          P="${P%/}"
+          NAME=$(basename "$P")
+          echo "path=$P" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          if [ -f "$P/screenplay.json" ]; then
+            echo "screenplay=$P/screenplay.json" >> "$GITHUB_OUTPUT"
+          elif [ -f "$P/storyboard.js" ]; then
+            echo "storyboard=$P/storyboard.js" >> "$GITHUB_OUTPUT"
+          else
+            echo "Error: Neither screenplay.json nor storyboard.js found in $P" >&2
+            exit 1
+          fi
+
+      - name: Render stills
+        if: ${{ inputs.stills_only }}
+        run: |
+          mkdir -p "output/${{ steps.proj.outputs.name }}"
+          if [ -n "${{ steps.proj.outputs.screenplay }}" ]; then
+            node toon-engine/make.js --play "${{ steps.proj.outputs.screenplay }}" --out "output/${{ steps.proj.outputs.name }}" --stills
+          else
+            node toon-engine/make.js --storyboard "${{ steps.proj.outputs.storyboard }}" --out "output/${{ steps.proj.outputs.name }}" --stills
+          fi
+
+      - name: Upload stills
+        if: ${{ inputs.stills_only }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: toon-stills-${{ steps.proj.outputs.name }}
+          path: output/${{ steps.proj.outputs.name }}/stills/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Render full video
+        if: ${{ !inputs.stills_only }}
+        run: |
+          mkdir -p "output/${{ steps.proj.outputs.name }}"
+          if [ -n "${{ steps.proj.outputs.screenplay }}" ]; then
+            node toon-engine/make.js --play "${{ steps.proj.outputs.screenplay }}" --out "output/${{ steps.proj.outputs.name }}" --workers "${{ inputs.workers }}" --preview
+          else
+            node toon-engine/make.js --storyboard "${{ steps.proj.outputs.storyboard }}" --out "output/${{ steps.proj.outputs.name }}" --workers "${{ inputs.workers }}" --preview
+          fi
+
+      - name: Upload finished video
+        if: ${{ !inputs.stills_only }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: toon-video-${{ steps.proj.outputs.name }}
+          path: |
+            output/${{ steps.proj.outputs.name }}/*.mp4
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toon-render-logs-${{ steps.proj.outputs.name }}
+          path: |
+            output/${{ steps.proj.outputs.name }}/**/*.log
+            output/${{ steps.proj.outputs.name }}/**/*.json
+          if-no-files-found: warn
+          retention-days: 7
