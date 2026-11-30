@@ -11,8 +11,8 @@ Outputs: <projectDir>/words.js, <projectDir>/aligned.srt, <projectDir>/ctc_align
 """
 import json, os, re, subprocess, sys
 
+import soundfile as sf
 import torch
-import torchaudio
 import torchaudio.functional as AF
 from transformers import Wav2Vec2ForCTC, Wav2Vec2Processor
 
@@ -63,10 +63,9 @@ def main():
     if not ids:
         sys.exit('no alignable characters in the script')
 
-    wave, sr = torchaudio.load(wav)
-    if sr != 16000:
-        wave = torchaudio.functional.resample(wave, sr, 16000)
-    wave = wave.mean(0)
+    # torchaudio.load() now needs torchcodec; soundfile reads the wav directly.
+    data, sr = sf.read(wav, dtype='float32', always_2d=True)
+    wave = torch.from_numpy(data.mean(1))
     features = proc(wave.numpy(), sampling_rate=16000, return_tensors='pt').input_values
     with torch.no_grad():
         logits = model(features).logits
