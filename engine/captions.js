@@ -10,9 +10,11 @@
   const S = { highlight: set('highlight'), danger: set('danger'), success: set('success'), info: set('info') };
   const colour = w => { const n = norm(w); for (const k of ['danger', 'highlight', 'success', 'info']) if (S[k].has(n)) return `var(--${k})`; return ''; };
   const CH = []; let cur = [];
+  const maxChars = C.maxChars || 0;
   WORDS.forEach((w, i) => {
     cur.push(w); const nx = WORDS[i + 1];
-    if (/[.,!?।]$/.test(w[0]) || cur.length >= C.maxWords || (nx && nx[1] - w[2] > .45)) { CH.push(cur); cur = []; }
+    const chars = cur.reduce((n, x) => n + x[0].length + 1, 0);
+    if (/[.,!?।]$/.test(w[0]) || cur.length >= C.maxWords || (maxChars && chars >= maxChars) || (nx && nx[1] - w[2] > .45)) { CH.push(cur); cur = []; }
   });
   if (cur.length) CH.push(cur);
   HOOKS.push(t => {
