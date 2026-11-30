@@ -1,0 +1,55 @@
+name: align-ctc
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Project folder under projects/'
+        required: true
+        default: 'ekta_naam'
+      model:
+        description: 'Bengali CTC model id'
+        required: false
+        default: 'arijitx/wav2vec2-xls-r-300m-bengali'
+
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: System deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install torch + transformers
+        run: |
+          pip install -q --index-url https://download.pytorch.org/whl/cpu torch torchaudio
+          pip install -q transformers soundfile
+
+      - name: CTC forced alignment
+        run: |
+          python tools/forced_align.py \
+            "projects/${{ inputs.project }}/assets/voice.mp3" \
+            "projects/${{ inputs.project }}/script_tokens.json" \
+            "projects/${{ inputs.project }}" \
+            "${{ inputs.model }}"
+
+      - name: Show result
+        run: |
+          echo "=== stats ==="; cat "projects/${{ inputs.project }}/ctc_align.json"
+          echo "=== SRT head ==="; head -32 "projects/${{ inputs.project }}/aligned.srt"
+          echo "=== SRT tail ==="; tail -20 "projects/${{ inputs.project }}/aligned.srt"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aligned-ctc-${{ inputs.project }}
+          path: |
+            projects/${{ inputs.project }}/aligned.srt
+            projects/${{ inputs.project }}/words.js
+            projects/${{ inputs.project }}/ctc_align.json
+          retention-days: 14
