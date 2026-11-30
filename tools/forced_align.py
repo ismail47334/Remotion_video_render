@@ -75,12 +75,31 @@ def main():
     targets = torch.tensor([ids])
     align, score = AF.forced_align(logp, targets, blank=blank)
     path = align[0].tolist()
+    blanks = {-1, blank}
 
-    first, last = {}, {}
-    for t, idx in enumerate(path):
-        if idx != blank:
-            first.setdefault(idx, t)
-            last[idx] = t
+    def walk(seq):
+        """Consume the CTC path in order; the path holds token ids (or, in some
+        torchaudio versions, target positions), so try both and keep the better."""
+        frames = [None] * len(seq)
+        pos = 0
+        for f, v in enumerate(path):
+            if v in blanks or pos >= len(seq):
+                continue
+            if v == seq[pos]:
+                if frames[pos] is None:
+                    frames[pos] = [f, f + 1]
+                else:
+                    frames[pos][1] = f + 1
+                pos += 1
+            elif pos and v == seq[pos - 1]:
+                frames[pos - 1][1] = f + 1
+        return frames, sum(1 for x in frames if x)
+
+    fr_ids, n_ids = walk(ids)
+    fr_pos, n_pos = walk(list(range(len(ids))))
+    frames, _ = (fr_ids, n_ids) if n_ids >= n_pos else (fr_pos, n_pos)
+    print(f'climbed {max(n_ids, n_pos)}/{len(ids)} target chars '
+          f'({"token ids" if n_ids >= n_pos else "positions"})')
 
     dur = len(path) * STRIDE
     times = [None] * len(words_text)
@@ -88,10 +107,10 @@ def main():
         if not sp:
             continue
         a, b = sp
-        frames = [first[i] for i in range(a, b) if i in first]
-        ends = [last[i] for i in range(a, b) if i in last]
-        if frames and ends:
-            times[wi] = [round(min(frames) * STRIDE, 3), round((max(ends) + 1) * STRIDE, 3)]
+        got = [frames[i] for i in range(a, b) if frames[i]]
+        if got:
+            times[wi] = [round(min(x[0] for x in got) * STRIDE, 3),
+                         round(max(x[1] for x in got) * STRIDE, 3)]
 
     # fill words the model could not align (English words etc.) between anchors
     from align_whisper import fill
