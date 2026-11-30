@@ -1,0 +1,59 @@
+name: align
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Project folder under projects/'
+        required: true
+        default: 'ekta_naam'
+      model:
+        description: 'Whisper model (small | medium | large-v3)'
+        required: false
+        default: 'medium'
+
+jobs:
+  align:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: System deps
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install faster-whisper
+        run: pip install -q faster-whisper
+
+      - name: Transcribe (word timestamps)
+        run: |
+          python tools/transcribe.py \
+            "projects/${{ inputs.project }}/assets/voice.mp3" \
+            "$RUNNER_TEMP/whisper.json" bn "${{ inputs.model }}"
+
+      - name: Align script text to Whisper times
+        run: |
+          python tools/align_tokens.py \
+            "$RUNNER_TEMP/whisper.json" \
+            "projects/${{ inputs.project }}/script_tokens.json" \
+            "projects/${{ inputs.project }}" \
+            "$RUNNER_TEMP/aligned.srt"
+
+      - name: Show result
+        run: |
+          echo "=== SRT head ==="; head -40 "$RUNNER_TEMP/aligned.srt"
+          echo "=== SRT tail ==="; tail -24 "$RUNNER_TEMP/aligned.srt"
+          echo "=== words.js ==="; head -c 400 "projects/${{ inputs.project }}/words.js"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aligned-${{ inputs.project }}
+          path: |
+            ${{ runner.temp }}/whisper.json
+            ${{ runner.temp }}/aligned.srt
+            projects/${{ inputs.project }}/words.js
+          retention-days: 14
