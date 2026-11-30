@@ -19,8 +19,11 @@ ZERO = dict.fromkeys(map(ord, '\u200b\u200c\u200d\ufeff'), None)
 
 def norm(s):
     s = s.translate(ZERO).lower()
-    s = re.sub(r'[০-৯]', lambda m: str(ord(m.group(0)) - 0x09E6), s)
     s = ''.join(ch for ch in s if ch not in PUNCT)
+    # Whisper sometimes writes Bengali in Devanagari (रिपोटे for রিপোর্টে).
+    # The two blocks are the same layout shifted by 0x80, so this maps it back.
+    s = ''.join(chr(ord(ch) + 0x80) if 0x0900 <= ord(ch) <= 0x097F else ch for ch in s)
+    s = re.sub(r'[০-৯]', lambda m: str(ord(m.group(0)) - 0x09E6), s)
     return s.strip()
 
 
