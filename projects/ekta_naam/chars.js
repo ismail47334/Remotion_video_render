@@ -495,25 +495,25 @@ function setSVG(kind, o = {}) {
     </defs>
     <rect width="720" height="1280" fill="url(#${U}wG)"/>
     <rect width="720" height="1280" fill="url(#${U}lampGlow)"/>
-    <rect y="960" width="720" height="320" fill="url(#${U}fG)"/>
-    <path d="M0 1006h720M0 1066h720M0 1138h720M0 1224h720" stroke="#000" stroke-width="3" opacity="${night ? '.14' : '.10'}"/>
-    <rect y="946" width="720" height="16" fill="${night ? '#5A483C' : '#EFE6CE'}"/>
-    <rect y="960" width="720" height="7" fill="#7A5A44" opacity=".25"/>`;
+    <rect y="1126" width="720" height="154" fill="url(#${U}fG)"/>
+    <path d="M0 1172h720M0 1232h720M0 1304h720" stroke="#000" stroke-width="3" opacity="${night ? '.14' : '.10'}"/>
+    <rect y="1112" width="720" height="16" fill="${night ? '#5A483C' : '#EFE6CE'}"/>
+    <rect y="1126" width="720" height="7" fill="#7A5A44" opacity=".25"/>`;
 
   /* ---------- office / boardroom ---------- */
   if (kind === 'office' || kind === 'boardroom') {
-    s += pDoor(24, 180, 172, 766, night);
+    s += pDoor(24, 180, 172, 932, night);
     s += pWindow(440, 150, 214, 232, night);
     s += pArt(250, 168, 168, 128, 'hills');
     s += pClock(250, 108, 38);
     s += pShelf(252, 470, 176, { vase: true });
     if (kind === 'boardroom') {
-      s += `<path d="M150 900 h420 l70 60 H80z" fill="${P.woodL}"/>
-        ${R(96, 960, 528, 22, P.woodD, 4)}
-        <path d="M120 982 l10 150 M600 982 l-10 150" stroke="${P.woodD}" stroke-width="14"/>`;
+      s += `<path d="M150 1066 h420 l70 60 H80z" fill="${P.woodL}"/>
+        ${R(96, 1126, 528, 22, P.woodD, 4)}
+        <path d="M120 1148 l10 110 M600 1148 l-10 110" stroke="${P.woodD}" stroke-width="14"/>`;
     } else {
-      s += pDesk(388, 806, 300, { monitor: true, mug: true });
-      s += `<g transform="translate(520,900)">${R(-42, -8, 84, 14, '#3A3A3A', 5)}${R(-6, 6, 12, 70, '#3A3A3A')}${R(-30, 76, 60, 10, '#3A3A3A', 4)}</g>`;
+      s += pDesk(388, 972, 300, { monitor: true, mug: true });
+      s += `<g transform="translate(520,1066)">${R(-42, -8, 84, 14, '#3A3A3A', 5)}${R(-6, 6, 12, 70, '#3A3A3A')}${R(-30, 76, 60, 10, '#3A3A3A', 4)}</g>`;
     }
     s += pPlant(70, 1176, 1.05);
     s += `<ellipse cx="360" cy="1252" rx="360" ry="56" fill="#000" opacity="${night ? '.20' : '.12'}"/>`;
@@ -521,13 +521,13 @@ function setSVG(kind, o = {}) {
 
   /* ---------- living room ---------- */
   if (kind === 'home') {
-    s += pDoor(36, 200, 156, 746, night);
+    s += pDoor(36, 200, 156, 912, night);
     s += pArt(232, 158, 150, 116, 'family');
     s += pClock(432, 132, 40);
     s += pWindow(520, 210, 170, 200, night);
-    s += pSofa(196, 866, 330, '#2E6B5F');
+    s += pSofa(196, 1032, 330, '#2E6B5F');
     s += pRug(360, 1186, 520);
-    s += pDesk(560, 856, 150, { papers: true, mug: true });
+    s += pDesk(560, 1022, 150, { papers: true, mug: true });
     s += `<g transform="translate(300,1136)">${R(-70, 0, 140, 16, P.woodL, 5)}${R(-58, 14, 12, 54, P.woodD)}${R(46, 14, 12, 54, P.woodD)}
       ${R(-58, -8, 66, 10, '#FBF6E8', 2)}${R(-56, -16, 54, 10, '#F3E9D2', 2)}</g>`;
     s += pPlant(676, 1170, .92);
@@ -537,17 +537,17 @@ function setSVG(kind, o = {}) {
   if (kind === 'bedroom') {
     s += pWindow(40, 190, 180, 210, night);
     s += pArt(300, 176, 132, 104, 'rangoli');
-    s += `<rect x="196" y="742" width="420" height="26" rx="8" fill="${P.woodD}"/>
-      <rect x="196" y="768" width="420" height="70" rx="6" fill="#F6EEDE"/>
-      <rect x="196" y="838" width="420" height="150" rx="8" fill="#E4D6BC"/>
-      <rect x="196" y="880" width="420" height="52" rx="6" fill="${P.curtain}"/>
-      <rect x="196" y="900" width="420" height="30" rx="6" fill="${P.curtainD}" opacity=".55"/>
-      ${R(230, 786, 96, 46, '#FBF3E2', 12)}
-      ${R(350, 786, 96, 46, '#FBF3E2', 12)}
-      ${R(468, 786, 96, 46, '#FBF3E2', 12)}
-      ${R(150, 930, 46, 30, P.woodD, 4)}${R(616, 930, 46, 30, P.woodD, 4)}
-      <rect x="196" y="742" width="420" height="16" rx="6" fill="#FBF3E2"/>`;
-    s += pDesk(596, 756, 116, { lamp: true, papers: false, legH: 150 });
+    s += `<rect x="196" y="908" width="420" height="26" rx="8" fill="${P.woodD}"/>
+      <rect x="196" y="934" width="420" height="70" rx="6" fill="#F6EEDE"/>
+      <rect x="196" y="1004" width="420" height="150" rx="8" fill="#E4D6BC"/>
+      <rect x="196" y="1046" width="420" height="52" rx="6" fill="${P.curtain}"/>
+      <rect x="196" y="1066" width="420" height="30" rx="6" fill="${P.curtainD}" opacity=".55"/>
+      ${R(230, 952, 96, 46, '#FBF3E2', 12)}
+      ${R(350, 952, 96, 46, '#FBF3E2', 12)}
+      ${R(468, 952, 96, 46, '#FBF3E2', 12)}
+      ${R(150, 1096, 46, 30, P.woodD, 4)}${R(616, 1096, 46, 30, P.woodD, 4)}
+      <rect x="196" y="908" width="420" height="16" rx="6" fill="#FBF3E2"/>`;
+    s += pDesk(596, 922, 116, { lamp: true, papers: false, legH: 150 });
     s += pRug(360, 1188, 480, '#C9705F');
   }
 
@@ -558,13 +558,13 @@ function setSVG(kind, o = {}) {
     s += [0, 1, 2, 3].map(i =>
       `<rect x="${58 + i * 78}" y="250" width="64" height="80" rx="6" fill="#EFE3CB" stroke="#C9B79A" stroke-width="3"/>
        <path d="M${58 + i * 78} 286 h64" stroke="#C9B79A" stroke-width="3"/>`).join('');
-    s += `<rect x="0" y="836" width="720" height="26" rx="4" fill="#E9E1CE"/>
-      <rect x="0" y="862" width="720" height="98" fill="#D8CDB4"/>
-      ${[0, 1, 2, 3, 4].map(i => `<rect x="${24 + i * 140}" y="880" width="116" height="64" rx="6" fill="#E7DDC6" stroke="#C2B498" stroke-width="3"/>`).join('')}
-      <rect x="0" y="836" width="720" height="10" fill="#B5453F" opacity=".85"/>`;
+    s += `<rect x="0" y="1002" width="720" height="26" rx="4" fill="#E9E1CE"/>
+      <rect x="0" y="1028" width="720" height="98" fill="#D8CDB4"/>
+      ${[0, 1, 2, 3, 4].map(i => `<rect x="${24 + i * 140}" y="1046" width="116" height="64" rx="6" fill="#E7DDC6" stroke="#C2B498" stroke-width="3"/>`).join('')}
+      <rect x="0" y="1002" width="720" height="10" fill="#B5453F" opacity=".85"/>`;
     s += pShelf(56, 640, 150) + pShelf(230, 640, 150);
-    s += `<ellipse cx="470" cy="836" rx="70" ry="10" fill="#8A8A86"/><rect x="410" y="806" width="120" height="30" rx="6" fill="#B9B7AE"/>
-      <path d="M470 806 v-18" stroke="#8A8A86" stroke-width="8"/>`;
+    s += `<ellipse cx="470" cy="1002" rx="70" ry="10" fill="#8A8A86"/><rect x="410" y="972" width="120" height="30" rx="6" fill="#B9B7AE"/>
+      <path d="M470 972 v-18" stroke="#8A8A86" stroke-width="8"/>`;
     s += pPlant(650, 1170, .85);
   }
 
@@ -576,9 +576,9 @@ function setSVG(kind, o = {}) {
       ${[0, 1, 2].map(i => `<rect x="52" y="${268 + i * 106}" width="126" height="16" rx="3" fill="${P.woodL}"/>`).join('')}
       ${[0, 1, 2, 3].map(i => `<rect x="${58 + i * 26}" y="${222 - (i % 2) * 8}" width="18" height="${38 + (i % 2) * 8}" fill="${['#2E6B5F', '#C9A227', '#B5453F', '#7C9BB8'][i]}"/>`).join('')}
       ${[0, 1, 2].map(i => `<rect x="${70 + i * 30}" y="${360 - (i % 2) * 10}" width="20" height="${44 + (i % 2) * 10}" fill="${['#8FA98B', '#A85A3C', '#2E6B5F'][i]}"/>`).join('')}`;
-    s += pDesk(210, 830, 340, { lamp: true, mug: true, papers: false });
-    s += pSticky(300, 792, 74, 34, '#F6E7A8');
-    s += pSticky(392, 796, 74, 34, '#CFE3C8');
+    s += pDesk(210, 996, 340, { lamp: true, mug: true, papers: false });
+    s += pSticky(300, 958, 74, 34, '#F6E7A8');
+    s += pSticky(392, 962, 74, 34, '#CFE3C8');
     s += pPlant(628, 1174, .95);
     s += pRug(360, 1200, 420);
   }
@@ -596,23 +596,23 @@ function setSVG(kind, o = {}) {
         }
       });
     });
-    s += `<rect x="188" y="742" width="344" height="18" rx="4" fill="${P.woodD}"/>
-      <rect x="188" y="760" width="344" height="120" fill="#6B4430" rx="4"/>
-      <rect x="230" y="700" width="86" height="42" rx="4" fill="#7C2331"/>
-      <rect x="244" y="708" width="58" height="6" rx="2" fill="#E9CE74"/>
-      <rect x="350" y="712" width="60" height="30" rx="4" fill="#2E6B5F"/>
-      ${pLamp(470, 742)}`;
+    s += `<rect x="188" y="908" width="344" height="18" rx="4" fill="${P.woodD}"/>
+      <rect x="188" y="926" width="344" height="120" fill="#6B4430" rx="4"/>
+      <rect x="230" y="866" width="86" height="42" rx="4" fill="#7C2331"/>
+      <rect x="244" y="874" width="58" height="6" rx="2" fill="#E9CE74"/>
+      <rect x="350" y="878" width="60" height="30" rx="4" fill="#2E6B5F"/>
+      ${pLamp(470, 908)}`;
     s += pRug(360, 1170, 460, '#8A5A3A');
   }
 
   /* ---------- doorway (exit / cutaway) ---------- */
   if (kind === 'door') {
-    s += `<rect x="0" y="0" width="720" height="960" fill="#E7DCC2"/>
-      <rect x="196" y="150" width="330" height="810" rx="10" fill="${P.woodD}"/>
-      <rect x="214" y="168" width="294" height="792" fill="${night ? '#1B2331' : '#F2E7CC'}"/>
-      <rect x="214" y="700" width="294" height="260" fill="#000" opacity=".08"/>
-      ${pPlant(568, 990, 1.1)}
-      <rect x="0" y="960" width="720" height="320" fill="url(#${U}fG)"/>`;
+    s += `<rect x="0" y="0" width="720" height="1126" fill="#E7DCC2"/>
+      <rect x="196" y="150" width="330" height="976" rx="10" fill="${P.woodD}"/>
+      <rect x="214" y="168" width="294" height="958" fill="${night ? '#1B2331' : '#F2E7CC'}"/>
+      <rect x="214" y="866" width="294" height="260" fill="#000" opacity=".08"/>
+      ${pPlant(568, 1156, 1.1)}
+      <rect x="0" y="1126" width="720" height="154" fill="url(#${U}fG)"/>`;
   }
 
   /* ---------- end card ---------- */
@@ -621,8 +621,8 @@ function setSVG(kind, o = {}) {
       <defs>${G(U + 'ecG', [[0, '#FBF3DF'], [1, '#F0E2C6']])}</defs>
       <rect width="720" height="1280" fill="url(#${U}ecG)"/>
       ${[0, 1, 2, 3, 4, 5].map(i => CC(70 + i * 118, 140 + (i % 2) * 60, 26 + (i % 3) * 10, ['#2E6B5F', '#C9705F', '#E0A94A', '#D98A9A'][i % 4], 'opacity=".16"')).join('')}
-      <rect y="960" width="720" height="320" fill="url(#${U}fG)"/>
-      <rect y="946" width="720" height="16" fill="#EFE6CE"/>`;
+      <rect y="1126" width="720" height="154" fill="url(#${U}fG)"/>
+      <rect y="1112" width="720" height="16" fill="#EFE6CE"/>`;
   }
 
   return s + '</svg>';

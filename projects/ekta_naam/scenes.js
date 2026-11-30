@@ -71,7 +71,7 @@ function fr2yx(f, headY) {
   const hy = headY == null ? f.headY : headY;
   const h = Math.round(f.head / HEAD_F);
   const top = hy - EYE_IN_HEAD * f.head;
-  return { h, y: Math.round(1280 - top - h) };
+  return { h, y: Math.round(1280 - top - h) - 115 };  // framing: figures down ~115px (feet ~94%)
 }
 /* expr / head / arm keys are authored RELATIVE to the spawn time t;
    castTick plays them on the absolute timeline, so shift here. */
