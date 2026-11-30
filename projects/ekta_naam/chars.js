@@ -54,16 +54,26 @@ function faceSVG(c) {
   <g class="browR" style="transform-box:view-box"><path d="${c.w ? 'M244 204q24-10 48 2' : 'M244 203q24-7 48 1'}" stroke="${c.hair}" stroke-width="${c.w ? 6 : 7}" stroke-linecap="${c.w ? 'round' : 'butt'}" fill="none"/></g>
   ${!c.w ? `<path d="M154 296q66 44 132 0" stroke="${P.skinD}" stroke-width="12" fill="none" opacity=".22"/>` : ''}
   <g class="eyeL" style="transform-box:view-box">
-    <path d="M158 246q22-19 44 0q-22 16-44 0z" fill="${P.white}"/>
-    <circle class="iris" cx="180" cy="244" r="10.5" fill="${P.eye}"/>
-    <circle cx="184" cy="240" r="3" fill="#fff" opacity=".85"/>
-    <path d="M156 246q24-20 48 0" stroke="${P.hair}" stroke-width="5" stroke-linecap="round" fill="none" opacity=".9"/>
+    <path d="M155 247q25-25 50 0q-25 22-50 0z" fill="${P.white}"/>
+    <path d="M155 247q25-25 50 0q-25-10-50 0z" fill="${P.skinD}" opacity=".16"/>
+    <circle cx="180" cy="246" r="13.4" fill="${P.eye}"/>
+    <circle cx="180" cy="246" r="13.4" fill="none" stroke="#000" stroke-width="1.6" opacity=".18"/>
+    <circle cx="180" cy="246" r="6.4" fill="#0E0906"/>
+    <circle cx="184.5" cy="241" r="4.1" fill="#fff" opacity=".96"/>
+    <circle cx="175.5" cy="251" r="1.8" fill="#fff" opacity=".55"/>
+    <path d="M154 245q26-23 52 0" stroke="${P.hair}" stroke-width="3.8" stroke-linecap="round" fill="none" opacity=".92"/>
+    <path d="M156 259q24 15 48 0" stroke="${P.skinD}" stroke-width="2" fill="none" opacity=".22"/>
   </g>
   <g class="eyeR" style="transform-box:view-box">
-    <path d="M238 246q22-19 44 0q-22 16-44 0z" fill="${P.white}"/>
-    <circle class="iris" cx="260" cy="244" r="10.5" fill="${P.eye}"/>
-    <circle cx="264" cy="240" r="3" fill="#fff" opacity=".85"/>
-    <path d="M236 246q24-20 48 0" stroke="${P.hair}" stroke-width="5" stroke-linecap="round" fill="none" opacity=".9"/>
+    <path d="M235 247q25-25 50 0q-25 22-50 0z" fill="${P.white}"/>
+    <path d="M235 247q25-25 50 0q-25-10-50 0z" fill="${P.skinD}" opacity=".16"/>
+    <circle cx="260" cy="246" r="13.4" fill="${P.eye}"/>
+    <circle cx="260" cy="246" r="13.4" fill="none" stroke="#000" stroke-width="1.6" opacity=".18"/>
+    <circle cx="260" cy="246" r="6.4" fill="#0E0906"/>
+    <circle cx="264.5" cy="241" r="4.1" fill="#fff" opacity=".96"/>
+    <circle cx="255.5" cy="251" r="1.8" fill="#fff" opacity=".55"/>
+    <path d="M234 245q26-23 52 0" stroke="${P.hair}" stroke-width="3.8" stroke-linecap="round" fill="none" opacity=".92"/>
+    <path d="M236 259q24 15 48 0" stroke="${P.skinD}" stroke-width="2" fill="none" opacity=".22"/>
   </g>
   ${lash}
   <path d="M220 258c-4 12-8 21-9 26 4 3 9 3 13 1" stroke="${P.skinD}" stroke-width="4.5" stroke-linecap="round" fill="none"/>
@@ -90,8 +100,8 @@ function torsoSVG(c) {
   const top = c.style === 'saree' ? c.blouse : c.top;
   const body = `M118 414c0-16 6-28 17-35 23-14 56-21 85-21s62 7 85 21c11 7 17 19 17 35l-6 200H124z`;
   const neckline = c.style === 'shirt'
-    ? `<path d="M197 398h46l-2 30c0 12-9 20-21 20s-21-8-21-20z" fill="${c.skin}"/>
-       <path d="M200 396l14 30 3 7-13 4-12-30zM240 396l-14 30-3 7 13 4 12-30z" fill="${c.topD}" opacity=".55"/>
+    ? `<path d="M205 392h30l-3 22c0 10-6 17-12 17s-12-7-12-17z" fill="${c.skin}"/>
+       <path d="M204 394l16 46-22-12-4-30zM236 394l-16 46 22-12 4-30z" fill="${c.topD}" opacity=".5"/>
        <path d="M220 452v148" stroke="${c.topD}" stroke-width="4" opacity=".4"/>
        ${[0, 1, 2].map(i => `<circle cx="232" cy="${492 + i * 40}" r="3.4" fill="${c.border}" opacity=".8"/>`).join('')}`
     : `<path d="M200 396c6 22 13 34 20 34s14-12 20-34c7 3 12 6 16 10-9 28-22 44-36 44s-27-16-36-44c4-4 9-7 16-10z" fill="${c.skin}"/>
@@ -108,16 +118,19 @@ function torsoSVG(c) {
 
 function lowerSVG(c) {
   if (c.style === 'shirt') {
-    return `<path d="M150 606h140l-8 132h-56l-6-54-6 54h-56z" fill="${c.pants}"/>
-      <path d="M140 730h56l4 358h-56z" fill="${c.pants}"/>
-      <path d="M244 730h56l4 358h-56z" fill="${c.pants}"/>
-      <path d="M134 1082h68v38h-68z" fill="#2A2420"/><path d="M242 1082h68v38h-68z" fill="#2A2420"/>
-      <path d="M140 730h56v14h-56z" fill="#000" opacity=".18"/><path d="M244 730h56v14h-56z" fill="#000" opacity=".18"/>`;
+    return `<path d="M148 600C145 670 146 730 150 790C153 860 156 930 160 1000C163 1060 165 1120 168 1180L202 1180C202 1120 202 1060 204 1000C206 940 208 890 210 850L230 850C232 890 234 940 236 1000C238 1060 238 1120 238 1180L272 1180C275 1120 277 1060 280 1000C284 930 287 860 290 790C294 730 295 670 292 600Z" fill="${c.pants}"/>
+      <path d="M210 850c4 60 5 120 6 180M230 850c-4 60-5 120-6 180" stroke="#000" stroke-width="6" opacity=".10" fill="none"/>
+      <path d="M158 700c3 76 4 152 5 228M282 700c-3 76-4 152-5 228" stroke="#fff" stroke-width="4" opacity=".06" fill="none"/>
+      <path d="M164 1010q14 7 28 1M276 1010q-14 7-28 1" stroke="#000" stroke-width="4" opacity=".09" fill="none"/>
+      <path d="M140 1187c-6 0-10-4-10-10v-9c0-9 7-16 16-16h68v11c0 13-10 24-23 24z" fill="#2A2420"/>
+      <path d="M300 1187c6 0 10-4 10-10v-9c0-9-7-16-16-16h-68v11c0 13 10 24 23 24z" fill="#2A2420"/>
+      <path d="M132 1181h76v3c0 4-3 6-7 6h-63c-4 0-6-2-6-6zM308 1181h-76v3c0 4 3 6 7 6h63c4 0 6-2 6-6z" fill="#141110"/>`;
   }
   return `<path d="M138 598h164l52 536H86z" fill="${c.top}"/>
     <path d="M176 640c10 150 4 340-10 494h-22l10-494z" fill="#000" opacity=".09"/>
     <path d="M264 640c-10 150-4 340 10 494h22l-10-494z" fill="#000" opacity=".09"/>
-    <path d="M88 1122h264l8 54H82z" fill="${c.border}"/>
+    <path d="M88 1114h264l10 73H80z" fill="${c.border}"/>
+    <path d="M80 1183h280l-2 4H82z" fill="#000" opacity=".14"/>
     ${c.style === 'kurti' ? `<path d="M138 598h164l8 62H132z" fill="${c.border}" opacity=".8"/>
       <path d="M150 660h140l4 26H146z" fill="#000" opacity=".12"/>` : ''}`;
 }
@@ -183,7 +196,7 @@ function personSVG(key) {
   </svg>`;
 }
 /* figure metrics: head = 232/1430 of the box, head top = 98/1430, eyes = 244/1430 */
-const HEAD_F = 232 / 1430, EYE_IN_HEAD = (244 - 98) / 232, FEET_F = 1413 / 1430;
+const HEAD_F = 232 / 1430, EYE_IN_HEAD = (244 - 98) / 232, FEET_F = 1427 / 1430;
 
 /* ======================= motion ======================= */
 const KF = (t, keys) => {
@@ -218,8 +231,11 @@ function castAppend(node, t, opts) {
   box.innerHTML = personSVG(o.key);
   if (o.flip) box.dataset.flip = '1';
   if (o.shadow !== false) {
-    const sh = el('div', 'sh', null, node,
-      `left:${o.x}%;bottom:${o.y - 8}px;width:${o.h * .30}px;height:${o.h * .032}px;` +
+    el('div', 'sh', null, node,
+      `left:${o.x}%;bottom:${o.y - 4}px;width:${o.h * .34}px;height:${o.h * .05}px;` +
+      `background:radial-gradient(ellipse at center,rgba(0,0,0,.55) 0%,rgba(0,0,0,.30) 42%,rgba(0,0,0,0) 72%);z-index:2;transform:translateX(-50%)`);
+    el('div', 'sh', null, node,
+      `left:${o.x}%;bottom:${o.y + 1}px;width:${o.h * .155}px;height:${o.h * .017}px;` +
       `background:radial-gradient(ellipse at center,rgba(0,0,0,.5),rgba(0,0,0,0) 70%);z-index:2;transform:translateX(-50%)`);
   }
   const h = {
@@ -236,15 +252,16 @@ function castAppend(node, t, opts) {
 function setExpr(h, e) {
   const q = s => h.svg.querySelector(s);
   const map = {
-    neutral: [0, 0, 1, 'M204 306q16 11 32 0'],
-    soft: [-3, -3, .95, 'M204 304q16 13 32 0'],
-    worry: [9, -13, .92, 'M206 310q14 8 28 0'],
-    sad: [11, -7, .88, 'M206 312q14 6 28 0'],
-    anger: [-13, 9, .84, 'M204 312q16-6 32 0'],
-    shock: [-11, -11, 1.16, 'M208 308q12 14 24 0'],
-    think: [-5, 2, 1, 'M206 308q14 8 28-2']
+    neutral: [0, 0, 1.02, 'M204 306q16 11 32 0'],
+    soft: [-3, -3, 1.04, 'M204 304q16 13 32 0'],
+    worry: [9, -13, .99, 'M206 310q14 8 28 0'],
+    sad: [11, -7, .97, 'M206 312q14 6 28 0'],
+    anger: [-13, 9, 1.0, 'M204 312q16-6 32 0'],
+    shock: [-11, -11, 1.2, 'M208 308q12 14 24 0'],
+    think: [-5, 2, 1.02, 'M206 308q14 8 28-2']
   };
   const [a, b, sc, mouth] = map[e] || map.neutral;
+  h._esc = sc;
   const bL = q('.browL'), bR = q('.browR'), eL = q('.eyeL'), eR = q('.eyeR');
   bL.style.transform = `rotate(${a}deg)`; bL.style.transformOrigin = '180px 200px';
   bR.style.transform = `rotate(${b}deg)`; bR.style.transformOrigin = '260px 200px';
@@ -298,10 +315,13 @@ function castTick(t) {
     }
 
     const ph = (h.key.charCodeAt(0) * 1.7) % 4;
-    const bl = ((t + ph) % (3.2 + (h.key.length % 3) * .8)) < .12;
+    const bl = ((t + ph) % (3.2 + (h.key.length % 3) * .8)) < .11;
     const eL = svg.querySelector('.eyeL'), eR = svg.querySelector('.eyeR');
-    if (bl) { eL.style.transform = 'scaleY(.10)'; eR.style.transform = 'scaleY(.10)'; }
-    else if (!h.expr) { eL.style.transform = 'scaleY(1)'; eR.style.transform = 'scaleY(1)'; }
+    // always restore the expression's eye opening after a blink — otherwise
+    // characters with expr keys stayed at scaleY(.10) and looked asleep.
+    const esc = h._esc == null ? 1.02 : h._esc;
+    const esy = bl ? .10 : esc;
+    eL.style.transform = `scaleY(${esy})`; eR.style.transform = `scaleY(${esy})`;
 
     const open = speaking ? mouthOpen(t) : 0;
     const moC = svg.querySelector('.moC'), moO = svg.querySelector('.moO');
