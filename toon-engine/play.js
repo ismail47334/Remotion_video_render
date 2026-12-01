@@ -280,7 +280,7 @@ function build(cfg) {
     svg += P.actor(o, { ...ov, noShadow: s.floor || s.sit }, c, s.x, y, sc, (id.length * 7) % 11);
     if (s.floor) { // lap cloth hides crossed legs (kantha if sewing)
       const sewing = a.some(x => x.type === 'sew' && x.id === id);
-      const cloth = o.lungi ? o.lungi : (o.skirt ?? o.pajama ?? o.top ?? '#c9352b'); const lap = F.path('M -78 6 Q -84 -30 -40 -34 L 40 -34 Q 84 -30 78 6 Q 60 18 0 16 Q -60 18 -78 6 Z', String(cloth).startsWith('#') ? cloth : '#c9352b', { sw: 2.6 }) + (o.border ? F.path('M -76 2 Q 0 14 76 2', 'none', { stroke: o.border, sw: 5 }) : '') + ell(-62, 10, 13, 7, o.skin, { sw: 2 }) + ell(62, 10, 13, 7, o.skin, { sw: 2 });
+      const cloth = o.lungi || o.skirt || (o.pajama && o.pajama !== o.skin ? o.pajama : o.top) || '#c9352b'; const lap = F.path('M -78 6 Q -84 -30 -40 -34 L 40 -34 Q 84 -30 78 6 Q 60 18 0 16 Q -60 18 -78 6 Z', String(cloth).startsWith('#') ? cloth : '#c9352b', { sw: 2.6 }) + (o.border ? F.path('M -76 2 Q 0 14 76 2', 'none', { stroke: o.border, sw: 5 }) : '') + ell(-62, 10, 13, 7, o.skin, { sw: 2 }) + ell(62, 10, 13, 7, o.skin, { sw: 2 });
       svg += g(lap + (sewing ? g(PROPS.kantha({ w: 150, h: 46 }), 'translate(0 -22)') : ''), `translate(${s.x} ${k.floor - 4}) scale(${sc * (o.__scale ?? 1)})`);
     }
     return svg;
