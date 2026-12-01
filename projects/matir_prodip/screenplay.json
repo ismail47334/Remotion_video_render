@@ -1,0 +1,393 @@
+{
+ "title": "মাটির প্রদীপ",
+ "titleCard": {
+  "text": "মাটির প্রদীপ",
+  "sub": "একটি ছোট্ট গল্প"
+ },
+ "endCard": {
+  "text": "সমাপ্ত"
+ },
+ "endMusic": "theme",
+ "characters": [
+  {
+   "id": "ria",
+   "name": "রিয়া",
+   "gender": "female",
+   "age": "child",
+   "skin": "wheat",
+   "hair": {
+    "style": "pigtails",
+    "color": "black"
+   },
+   "outfit": {
+    "type": "frock",
+    "colors": {
+     "top": "#2f7d5a",
+     "bottom": "#2f7d5a"
+    }
+   },
+   "face": {
+    "blush": true
+   },
+   "description": "৮ বছরের গ্রামের মেয়ে, সবুজ ফ্রক, দুই বেণি; চোখে স্বপ্ন আর দয়া"
+  },
+  {
+   "id": "dadi",
+   "name": "দাদি",
+   "gender": "female",
+   "age": "elder",
+   "skin": "tan",
+   "build": "normal",
+   "hair": {
+    "style": "lowbun",
+    "color": "white"
+   },
+   "headwear": "ghomta",
+   "headwearColor": "white",
+   "outfit": {
+    "type": "saree",
+    "colors": {
+     "top": "#f3ead6",
+     "accent": "#3f6f8f"
+    }
+   },
+   "face": {
+    "glasses": true
+   },
+   "description": "রিয়ার দাদি, সাদা শাড়ি নীল পাড়, চোখে বড় ফ্রেমের চশমা; নরম মায়ের গলা"
+  },
+  {
+   "id": "ma",
+   "name": "মা",
+   "gender": "female",
+   "age": "middle",
+   "skin": "wheat",
+   "hair": {
+    "style": "lowbun",
+    "color": "black"
+   },
+   "headwear": "ghomta",
+   "headwearColor": "#8a3b46",
+   "outfit": {
+    "type": "saree",
+    "colors": {
+     "top": "maroon",
+     "accent": "#c9a24a"
+    }
+   },
+   "face": {
+    "earrings": true,
+    "nosePin": true
+   },
+   "description": "রিয়ার মা, মেরুন শাড়ি সোনালি পাড়; ব্যস্ত কিন্তু শান্ত"
+  },
+  {
+   "id": "dokandar",
+   "name": "দোকানদার দাদা",
+   "gender": "male",
+   "age": "middle",
+   "skin": "brown",
+   "build": "normal",
+   "headShape": "squircle",
+   "hair": {
+    "style": "short",
+    "color": "black"
+   },
+   "face": {
+    "mustache": "handlebar"
+   },
+   "outfit": {
+    "type": "panjabi_lungi",
+    "colors": {
+     "top": "#e8dcc0",
+     "bottom": "white",
+     "accent": "#5b7d4f"
+    }
+   },
+   "description": "হাটের মাটির জিনিসের দোকানদার, গোঁফওয়ালা হাসিমুখ"
+  }
+ ],
+ "locations": [
+  {
+   "id": "uthon",
+   "name": "রিয়াদের উঠান",
+   "type": "courtyard",
+   "time": "golden",
+   "extras": [
+    "hens"
+   ]
+  },
+  {
+   "id": "ghor",
+   "name": "দাদির ঘর",
+   "type": "room",
+   "time": "night"
+  },
+  {
+   "id": "rannaghor",
+   "name": "রান্নাঘর",
+   "type": "kitchen",
+   "time": "morning",
+   "extras": [
+    "cat"
+   ]
+  },
+  {
+   "id": "haat",
+   "name": "গ্রামের হাট",
+   "type": "market",
+   "time": "day",
+   "extras": [
+    "dog"
+   ]
+  }
+ ],
+ "scenes": [
+  {
+   "location": "uthon",
+   "time": "golden",
+   "mood": "light",
+   "ambience": [
+    "birds"
+   ],
+   "transition": "fade",
+   "cast": [
+    "ria@760"
+   ],
+   "beats": [
+    {
+     "by": "narrator",
+     "say": "গ্রামের উঠানে রিয়া তার সঞ্চয়ের মাটির হাঁড়ি খুলল।",
+     "do": [
+      "floor:ria",
+      "hold:ria:pot"
+     ],
+     "shot": "wide"
+    },
+    {
+     "by": "ria",
+     "say": "এই মুদ্রাগুলো দিয়ে আমি বড় একটা ঘুড়ি কিনব!",
+     "emotion": "happy",
+     "shot": "close",
+     "on": "ria",
+     "move": "push"
+    }
+   ]
+  },
+  {
+   "location": "ghor",
+   "time": "night",
+   "mood": "sad",
+   "transition": "dip",
+   "cast": [
+    "dadi@860",
+    "ria@off"
+   ],
+   "beats": [
+    {
+     "by": "narrator",
+     "say": "রাতের অন্ধকারে দাদির পুরোনো প্রদীপটা ভেঙে গেল।",
+     "shot": "wide"
+    },
+    {
+     "by": "dadi",
+     "say": "ওই প্রদীপটাই ছিল আমার একমাত্র সম্বল…",
+     "emotion": "crying",
+     "shot": "medium",
+     "on": "dadi"
+    },
+    {
+     "by": "ria",
+     "say": "দাদি, কাঁদো না।",
+     "emotion": "worried",
+     "shot": "two",
+     "on": [
+      "dadi",
+      "ria"
+     ],
+     "do": [
+      "enter:ria:left>1130"
+     ]
+    },
+    {
+     "do": [
+      "look:ria>dadi"
+     ],
+     "insert": {
+      "type": "object",
+      "prop": "pot",
+      "scale": 4.5,
+      "full": false
+     },
+     "dur": 2.2
+    }
+   ]
+  },
+  {
+   "location": "rannaghor",
+   "time": "morning",
+   "mood": "sparse",
+   "transition": "fade",
+   "ambience": false,
+   "cast": [
+    "ma@820",
+    "ria@1120"
+   ],
+   "beats": [
+    {
+     "by": "ria",
+     "say": "মা, আমার জমানো টাকা দিয়ে কী হবে?",
+     "emotion": "worried",
+     "shot": "two",
+     "on": [
+      "ma",
+      "ria"
+     ]
+    },
+    {
+     "by": "ma",
+     "say": "তুই কী চাস, সেটা তুইই ঠিক কর।",
+     "emotion": "neutral",
+     "shot": "medium",
+     "on": "ma"
+    }
+   ]
+  },
+  {
+   "location": "haat",
+   "time": "day",
+   "mood": "light",
+   "transition": "fade",
+   "ambience": [
+    "murmur"
+   ],
+   "cast": [
+    "ria@720",
+    "dokandar@1060"
+   ],
+   "beats": [
+    {
+     "by": "ria",
+     "say": "দাদা, একটা মাটির প্রদীপ দেবেন?",
+     "emotion": "worried",
+     "shot": "medium",
+     "on": "ria"
+    },
+    {
+     "by": "dokandar",
+     "say": "এই নে মা, সাবধানে নিস।",
+     "emotion": "happy",
+     "shot": "medium",
+     "on": "dokandar",
+     "do": [
+      "give:ria>dokandar:money"
+     ]
+    },
+    {
+     "do": [
+      "give:dokandar>ria:pot"
+     ],
+     "dur": 1.8,
+     "shot": "two",
+     "on": [
+      "ria",
+      "dokandar"
+     ]
+    },
+    {
+     "insert": {
+      "type": "object",
+      "prop": "pot",
+      "scale": 5
+     },
+     "dur": 2.2
+    }
+   ]
+  },
+  {
+   "location": "uthon",
+   "time": "dusk",
+   "mood": "swell",
+   "transition": "fade",
+   "ambience": [
+    "birds"
+   ],
+   "cast": [
+    "dadi@820",
+    "ria@off"
+   ],
+   "beats": [
+    {
+     "by": "ria",
+     "say": "দাদি, এই তোমার নতুন প্রদীপ!",
+     "emotion": "happy",
+     "shot": "two",
+     "on": [
+      "dadi",
+      "ria"
+     ],
+     "do": [
+      "enter:ria:right>1060",
+      "walk:ria>dadi"
+     ]
+    },
+    {
+     "by": "dadi",
+     "say": "আমার রিয়া… তুই আলো নিয়েই এলি।",
+     "emotion": "crying",
+     "shot": "close",
+     "on": "dadi",
+     "face": {
+      "ria": "happy"
+     }
+    },
+    {
+     "do": [
+      "hug:ria,dadi"
+     ],
+     "face": {
+      "dadi": "happy",
+      "ria": "happy"
+     },
+     "dur": 2.8,
+     "shot": "two",
+     "on": [
+      "dadi",
+      "ria"
+     ],
+     "move": "still"
+    }
+   ]
+  },
+  {
+   "location": "ghor",
+   "time": "night",
+   "mood": "theme",
+   "transition": "dip",
+   "cast": [
+    "dadi@820",
+    "ria@1080"
+   ],
+   "beats": [
+    {
+     "by": "narrator",
+     "say": "সেই রাতে ঘর ভরে উঠল ছোট্ট এক আলোয়।",
+     "shot": "wide",
+     "do": [
+      "floor:dadi",
+      "floor:ria",
+      "hold:dadi:pot"
+     ]
+    },
+    {
+     "by": "dadi",
+     "say": "কিছু আলো টাকা দিয়ে কেনা যায় না, রিয়া।",
+     "emotion": "happy",
+     "shot": "medium",
+     "on": "dadi",
+     "pause": 0.8
+    }
+   ]
+  }
+ ]
+}
