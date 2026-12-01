@@ -172,6 +172,8 @@
      "on": "ria",
      "move": "push",
      "do": [
+      "drop:ria",
+      "hold:ria:money",
       "smile:ria"
      ]
     }
