@@ -12,6 +12,11 @@ on:
         type: boolean
         required: false
         default: false
+      design_only:
+        description: 'Render character & location design sheets only'
+        type: boolean
+        required: false
+        default: false
       workers:
         description: 'Parallel render workers'
         required: false
@@ -63,6 +68,25 @@ jobs:
             exit 1
           fi
 
+      - name: Render design sheets
+        if: ${{ inputs.design_only }}
+        run: |
+          mkdir -p "output/${{ steps.proj.outputs.name }}"
+          if [ -n "${{ steps.proj.outputs.screenplay }}" ]; then
+            node toon-engine/make.js --design --play "${{ steps.proj.outputs.screenplay }}" --out "output/${{ steps.proj.outputs.name }}"
+          else
+            node toon-engine/make.js --design --storyboard "${{ steps.proj.outputs.storyboard }}" --out "output/${{ steps.proj.outputs.name }}"
+          fi
+
+      - name: Upload design sheets
+        if: ${{ inputs.design_only }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: toon-design-${{ steps.proj.outputs.name }}
+          path: output/${{ steps.proj.outputs.name }}/design/*.jpg
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Render stills
         if: ${{ inputs.stills_only }}
         run: |
@@ -83,7 +107,7 @@ jobs:
           retention-days: 7
 
       - name: Render full video
-        if: ${{ !inputs.stills_only }}
+        if: ${{ !inputs.stills_only && !inputs.design_only }}
         run: |
           mkdir -p "output/${{ steps.proj.outputs.name }}"
           if [ -n "${{ steps.proj.outputs.screenplay }}" ]; then
