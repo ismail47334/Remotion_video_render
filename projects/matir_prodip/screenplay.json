@@ -170,7 +170,10 @@
      "emotion": "happy",
      "shot": "close",
      "on": "ria",
-     "move": "push"
+     "move": "push",
+     "do": [
+      "smile:ria"
+     ]
     }
    ]
   },
@@ -187,14 +190,20 @@
     {
      "by": "narrator",
      "say": "রাতের অন্ধকারে দাদির পুরোনো প্রদীপটা ভেঙে গেল।",
-     "shot": "wide"
+     "shot": "wide",
+     "do": [
+      "hold:dadi:prodip"
+     ]
     },
     {
      "by": "dadi",
      "say": "ওই প্রদীপটাই ছিল আমার একমাত্র সম্বল…",
      "emotion": "crying",
      "shot": "medium",
-     "on": "dadi"
+     "on": "dadi",
+     "do": [
+      "hold:dadi:prodip"
+     ]
     },
     {
      "by": "ria",
@@ -211,7 +220,7 @@
     },
     {
      "do": [
-      "bow:dadi"
+      "hold:dadi:prodip"
      ],
      "face": {
       "dadi": "sad"
@@ -278,12 +287,12 @@
      "shot": "medium",
      "on": "dokandar",
      "do": [
-      "give:dokandar>ria:pot"
+      "give:dokandar>ria:prodip"
      ]
     },
     {
      "do": [
-      "hold:ria:pot",
+      "hold:ria:prodip",
       "smile:ria"
      ],
      "dur": 2.2,
@@ -317,7 +326,7 @@
      "do": [
       "enter:ria:right>1060",
       "walk:ria>dadi",
-      "hold:ria:pot"
+      "hold:ria:prodip"
      ]
     },
     {
@@ -330,12 +339,13 @@
       "ria": "happy"
      },
      "do": [
-      "give:ria>dadi:pot"
+      "give:ria>dadi:prodip"
      ]
     },
     {
      "do": [
-      "hug:ria,dadi"
+      "hug:ria,dadi",
+      "hold:dadi:prodip"
      ],
      "face": {
       "dadi": "happy",
@@ -368,7 +378,7 @@
      "do": [
       "floor:dadi",
       "floor:ria",
-      "hold:dadi:pot"
+      "hold:dadi:prodip"
      ]
     },
     {
@@ -377,7 +387,10 @@
      "emotion": "happy",
      "shot": "medium",
      "on": "dadi",
-     "pause": 0.8
+     "pause": 0.8,
+     "do": [
+      "hold:dadi:prodip"
+     ]
     }
    ]
   }

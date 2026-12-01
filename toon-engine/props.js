@@ -21,6 +21,14 @@ const PROPS = {
   kantha_folded: (o = {}) => g(kanthaPattern(110, 26, o.color ?? '#c9352b') + g(kanthaPattern(110, 26, '#2f6b8a'), 'translate(4 -24)') + g(kanthaPattern(110, 26, '#3b7a5a'), 'translate(-3 -48)')),
   needle: () => g(line(-18, 10, 18, -10, { stroke: '#9aa3a8', sw: 3 }) + path('M 18 -10 Q 40 -30 30 10 Q 24 30 50 20', 'none', { stroke: '#d0342c', sw: 1.6 })),
   sweets: () => g(rect(-40, -26, 80, 52, '#f4efe3', { sw: 2.6, rx: 4 }) + rect(-40, -26, 80, 14, '#c9352b', { sw: 2.2 }) + text(0, 14, 'মিষ্টি', { size: 18, fill: '#c9352b' })),
+  prodip: () => g(
+    path('M -34 -4 Q -35 16 0 18 Q 35 16 34 -4 Z', '#b4653c', { sw: 2.6 }) +
+    path('M 30 -2 Q 46 -8 54 -20', 'none', { stroke: '#b4653c', sw: 8 }) +
+    ell(0, -4, 30, 5.5, '#8d4a2c', { sw: 2 }) +
+    line(53, -20, 55, -32, { stroke: '#3b2a20', sw: 2.6 }) +
+    path('M 55 -32 q 7 -9 0 -17 q -7 9 0 17', '#f5b73c', { sw: 1.5 }) +
+    circ(55, -33, 9, '#f5b73c', { sw: 0, stroke: 'none', op: 0.18 })
+  ),
   pot: (o = {}) => g(path('M -40 0 Q -44 -50 0 -54 Q 44 -50 40 0 Q 30 20 0 22 Q -30 20 -40 0 Z', '#3a3a3a', { sw: 3 }) + ell(0, -50, 40, 9, o.full === false ? '#2a2a2a' : '#f4f1e6', { sw: 2.4 })),
   plate: (o = {}) => g(ell(0, 0, 46, 12, '#d8dcdf', { sw: 2.4 }) + (o.empty ? '' : ell(0, -4, 26, 7, '#f4f1e6', { sw: 1.6 }))),
   umbrella: () => g(path('M -60 0 Q 0 -70 60 0 Z', '#2c2c34', { sw: 2.6 }) + line(0, -36, 0, 50, { sw: 3 }) + path('M 0 50 q 0 10 -10 10', 'none', { sw: 3 })),
