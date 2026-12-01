@@ -211,15 +211,14 @@
     },
     {
      "do": [
-      "look:ria>dadi"
+      "bow:dadi"
      ],
-     "insert": {
-      "type": "object",
-      "prop": "pot",
-      "scale": 4.5,
-      "full": false
+     "face": {
+      "dadi": "sad"
      },
-     "dur": 2.2
+     "dur": 2.2,
+     "shot": "close",
+     "on": "dadi"
     }
    ]
   },
@@ -238,11 +237,7 @@
      "by": "ria",
      "say": "মা, আমার জমানো টাকা দিয়ে কী হবে?",
      "emotion": "worried",
-     "shot": "two",
-     "on": [
-      "ma",
-      "ria"
-     ]
+     "shot": "wide"
     },
     {
      "by": "ma",
@@ -271,7 +266,10 @@
      "say": "দাদা, একটা মাটির প্রদীপ দেবেন?",
      "emotion": "worried",
      "shot": "medium",
-     "on": "ria"
+     "on": "ria",
+     "do": [
+      "give:ria>dokandar:money"
+     ]
     },
     {
      "by": "dokandar",
@@ -280,27 +278,17 @@
      "shot": "medium",
      "on": "dokandar",
      "do": [
-      "give:ria>dokandar:money"
+      "give:dokandar>ria:pot"
      ]
     },
     {
      "do": [
-      "give:dokandar>ria:pot"
+      "hold:ria:pot",
+      "smile:ria"
      ],
-     "dur": 1.8,
-     "shot": "two",
-     "on": [
-      "ria",
-      "dokandar"
-     ]
-    },
-    {
-     "insert": {
-      "type": "object",
-      "prop": "pot",
-      "scale": 5
-     },
-     "dur": 2.2
+     "dur": 2.2,
+     "shot": "medium",
+     "on": "ria"
     }
    ]
   },
@@ -328,7 +316,8 @@
      ],
      "do": [
       "enter:ria:right>1060",
-      "walk:ria>dadi"
+      "walk:ria>dadi",
+      "hold:ria:pot"
      ]
     },
     {
@@ -339,7 +328,10 @@
      "on": "dadi",
      "face": {
       "ria": "happy"
-     }
+     },
+     "do": [
+      "give:ria>dadi:pot"
+     ]
     },
     {
      "do": [
