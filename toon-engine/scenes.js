@@ -219,11 +219,11 @@ function incomingCall(T, o = {}) {
 }
 
 // ------------------------------------------------------------ cards ---
-function titleCard(t, title, sub) {
-  const a = Math.min(1, t / 0.8);
-  let s = `<rect width="${W}" height="${H}" fill="#2a1d14"/>` + `<circle cx="960" cy="520" r="900" fill="url(#cardGlow)"/>`;
-  s += g(rect(-330, -90, 660, 170, '#efe6d2', { rx: 6, sw: 0, stroke: 'none' }) + text(0, 30, title, { size: 92, fill: '#2a1d14' }), `translate(960 ${470 - (1 - a) * 20})`, { op: a });
-  if (sub) s += g(text(0, 0, sub, { size: 60, fill: '#d9b56e' }), `translate(960 ${640})`, { op: Math.max(0, Math.min(1, (t - 0.5) / 0.8)) });
+function titleCard(t, title, sub, vw = W, vh = H) {
+  const a = Math.min(1, t / 0.8), cx = vw / 2, cy = vh / 2, sc = vw < 1200 ? 0.88 : 1;
+  let s = `<rect width="${vw}" height="${vh}" fill="#2a1d14"/>` + `<circle cx="${cx}" cy="${cy - 20}" r="${Math.max(vw, vh) * 0.55}" fill="url(#cardGlow)"/>`;
+  s += g(rect(-330, -90, 660, 170, '#efe6d2', { rx: 6, sw: 0, stroke: 'none' }) + text(0, 30, title, { size: 92, fill: '#2a1d14' }), `translate(${cx} ${cy - 70 - (1 - a) * 20}) scale(${sc})`, { op: a });
+  if (sub) s += g(text(0, 0, sub, { size: Math.round(60 * sc), fill: '#d9b56e' }), `translate(${cx} ${cy + 100})`, { op: Math.max(0, Math.min(1, (t - 0.5) / 0.8)) });
   return s;
 }
 module.exports = { room, nightTint, village, road, examHall, desk, corridor, office, deskFront, alley, phoneFrame, feed, incomingCall, titleCard,

@@ -1,0 +1,175 @@
+{
+  "title": "একটা নাম",
+  "aspect": "9:16",
+  "titleCard": null,
+  "endCard": { "text": "জীবনের পাঠ", "sub": "Law 7 · The 48 Laws of Power" },
+  "endMusic": "theme",
+  "voice": { "audio": "voice.mp3", "transcript": "transcript.json" },
+  "narrator": { "speaker": 0 },
+  "characters": [
+    {
+      "id": "rashed",
+      "name": "রাশেদ",
+      "gender": "male",
+      "age": "adult",
+      "headShape": "squircle",
+      "skin": "wheat",
+      "hair": { "style": "sidePart", "color": "black" },
+      "face": { "mustache": "thin" },
+      "outfit": { "type": "shirt_pants", "colors": { "top": "skyblue", "bottom": "navy", "accent": "maroon" } },
+      "speaker": 0
+    },
+    {
+      "id": "mitu",
+      "name": "মিতু",
+      "gender": "female",
+      "age": "young",
+      "skin": "fair",
+      "hair": { "style": "ponytail", "color": "black" },
+      "outfit": { "type": "salwar_kameez", "colors": { "top": "teal", "bottom": "offwhite", "scarf": "orange" } },
+      "speaker": 0
+    },
+    {
+      "id": "boss",
+      "name": "বস",
+      "gender": "male",
+      "age": "middle",
+      "build": "heavy",
+      "headShape": "squircle",
+      "skin": "tan",
+      "hair": { "style": "bald", "color": "grey" },
+      "face": { "glasses": true, "mustache": "grey" },
+      "outfit": { "type": "suit", "colors": { "top": "#2f333a", "bottom": "black", "accent": "red" } },
+      "speaker": 0
+    },
+    {
+      "id": "teammate1",
+      "name": "করিম",
+      "gender": "male",
+      "age": "adult",
+      "skin": "brown",
+      "hair": { "style": "curly", "color": "black" },
+      "outfit": { "type": "tshirt_pants", "colors": { "top": "green", "bottom": "khaki" } }
+    },
+    {
+      "id": "teammate2",
+      "name": "নীলা",
+      "gender": "female",
+      "age": "young",
+      "skin": "wheat",
+      "hair": { "style": "braid", "color": "black" },
+      "outfit": { "type": "salwar_kameez", "colors": { "top": "purple", "bottom": "cream", "scarf": "pink" } }
+    }
+  ],
+  "locations": [
+    { "id": "office_old", "name": "পুরনো অফিস", "type": "office", "time": "day" },
+    { "id": "office_night", "name": "রাতের অফিস", "type": "office", "time": "night" },
+    { "id": "corridor", "name": "অফিসের করিডোর", "type": "corridor", "time": "day", "sign": "CREATIVE AD" },
+    { "id": "city_street", "name": "শহরের রাস্তা", "type": "city_street", "time": "dusk" },
+    { "id": "office_new", "name": "নতুন অফিস", "type": "office", "time": "day" },
+    { "id": "blank", "name": "ভাবনা", "type": "blank", "time": "day" }
+  ],
+  "scenes": [
+    {
+      "location": "office_old",
+      "mood": "tense",
+      "transition": "dip",
+      "cast": ["rashed@center", "boss@right"],
+      "beats": [
+        { "by": "narrator", "lines": [0, 0], "insert": { "type": "text", "value": "একটা নাম।", "bg": "#2b1d14" } },
+        { "by": "narrator", "lines": [1, 1], "shot": "close", "on": "rashed", "emotion": "worried", "do": ["bow:rashed"] },
+        { "by": "narrator", "lines": [2, 2], "insert": { "type": "text", "value": "রিপোর্টে নাম লেখা হয়নি", "bg": "#3a281c" } },
+        { "by": "narrator", "lines": [3, 3], "shot": "two", "on": ["rashed", "boss"], "do": ["point:boss>rashed", "bow:rashed"], "face": { "boss": "angry", "rashed": "sad" } }
+      ]
+    },
+    {
+      "location": "office_old",
+      "mood": "light",
+      "transition": "fade",
+      "cast": ["rashed@780", "mitu@1120"],
+      "beats": [
+        { "by": "narrator", "lines": [4, 4], "shot": "wide", "do": ["hold:rashed:file", "look:rashed>mitu"], "face": { "rashed": "smug" } },
+        { "by": "narrator", "lines": [5, 5], "shot": "medium", "on": "rashed", "face": { "rashed": "smug" } },
+        { "by": "narrator", "lines": [6, 6], "shot": "medium", "on": "mitu", "do": ["hold:mitu:file"], "face": { "mitu": "happy" } },
+        { "by": "narrator", "lines": [7, 7], "shot": "two", "on": ["rashed", "mitu"], "do": ["give:rashed>mitu:file"] }
+      ]
+    },
+    {
+      "location": "office_night",
+      "mood": "sparse",
+      "transition": "dip",
+      "cast": ["mitu@center"],
+      "beats": [
+        { "by": "narrator", "lines": [8, 8], "shot": "medium", "on": "mitu", "do": ["sit:mitu", "read:mitu"], "face": { "mitu": "worried" } }
+      ]
+    },
+    {
+      "location": "office_old",
+      "mood": "tense",
+      "transition": "fade",
+      "cast": ["rashed@780", "mitu@1120"],
+      "beats": [
+        { "by": "narrator", "lines": [9, 9], "insert": { "type": "money", "value": "৫০,০০০" }, "sfx": ["coins@0.5"] },
+        { "by": "narrator", "lines": [10, 10], "shot": "two", "on": ["rashed", "mitu"], "do": ["hold:rashed:file", "look:mitu>rashed"], "face": { "rashed": "smug", "mitu": "surprised" } },
+        { "by": "mitu", "lines": [11, 11], "shot": "medium", "on": "mitu", "emotion": "worried" },
+        { "by": "rashed", "lines": [12, 12], "shot": "medium", "on": "rashed", "emotion": "happy" },
+        { "by": "narrator", "lines": [13, 13], "shot": "full", "on": ["rashed", "mitu"], "do": ["exit:mitu:right"], "face": { "mitu": "sad" } }
+      ]
+    },
+    {
+      "location": "corridor",
+      "mood": "sad",
+      "transition": "dip",
+      "cast": ["rashed@960", "boss@off"],
+      "beats": [
+        { "by": "narrator", "lines": [14, 14], "insert": { "type": "card", "value": "এক মাস পর…" } },
+        { "by": "narrator", "lines": [15, 15], "shot": "medium", "on": "rashed", "face": { "rashed": "worried" } },
+        { "by": "narrator", "lines": [16, 16], "shot": "close", "on": "rashed", "face": { "rashed": "surprised" }, "sfx": ["stinger@0.2"] },
+        { "by": "boss", "lines": [17, 17], "shot": "two", "on": ["rashed", "boss"], "do": ["enter:boss:left>680", "point:boss>rashed"], "emotion": "angry" },
+        { "by": "narrator", "lines": [18, 18], "shot": "full", "on": ["rashed", "boss"], "do": ["bow:rashed", "exit:rashed:right"], "face": { "rashed": "sad" } }
+      ]
+    },
+    {
+      "location": "city_street",
+      "mood": "sad",
+      "transition": "fade",
+      "cast": ["rashed@760"],
+      "beats": [
+        { "by": "narrator", "lines": [19, 19], "shot": "medium", "on": "rashed", "do": ["walk:rashed>1150"], "face": { "rashed": "sad" } }
+      ]
+    },
+    {
+      "location": "office_new",
+      "mood": "happy",
+      "transition": "fade",
+      "cast": ["rashed@720", "teammate1@1040", "teammate2@1260"],
+      "beats": [
+        { "by": "narrator", "lines": [20, 20], "shot": "wide", "do": ["hold:rashed:file", "nod:teammate1", "nod:teammate2"], "face": { "rashed": "neutral", "teammate1": "happy", "teammate2": "happy" } },
+        { "by": "narrator", "lines": [21, 21], "shot": "two", "on": ["rashed", "teammate1"], "do": ["give:rashed>teammate1:file"] },
+        { "by": "narrator", "lines": [22, 22], "insert": { "type": "text", "value": "রিপোর্ট: রাশেদ ও টিম", "bg": "#2e4a38" } },
+        { "by": "narrator", "lines": [23, 23], "shot": "close", "on": "rashed", "face": { "rashed": "happy" } },
+        { "by": "narrator", "lines": [24, 24], "shot": "full", "on": ["rashed", "teammate1", "teammate2"], "do": ["wave:teammate1", "wave:teammate2"], "face": { "rashed": "happy", "teammate1": "happy", "teammate2": "happy" } }
+      ]
+    },
+    {
+      "location": "blank",
+      "mood": "theme",
+      "transition": "dip",
+      "cast": ["rashed@center"],
+      "beats": [
+        { "by": "narrator", "lines": [25, 25], "insert": { "type": "text", "value": "Law 7: The 48 Laws of Power", "bg": "#3d2218" } },
+        { "by": "narrator", "lines": [26, 26], "shot": "medium", "on": "rashed", "face": { "rashed": "neutral" } },
+        { "by": "narrator", "lines": [27, 27], "insert": { "type": "card", "value": "বাস্তব জীবনের ৩টি শিক্ষা" } },
+        { "by": "narrator", "lines": [28, 28], "insert": { "type": "text", "value": "১. কাউকে মুছে ফেলো না", "bg": "#2b3a4a" } },
+        { "by": "narrator", "lines": [29, 29], "insert": { "type": "text", "value": "২. নিচের মানুষের নাম লিখো", "bg": "#2b3a4a" } },
+        { "by": "narrator", "lines": [30, 30], "insert": { "type": "text", "value": "৩. টিম বাঁচিয়ে নাম বাঁচাও", "bg": "#2b3a4a" } },
+        { "by": "narrator", "lines": [31, 31], "shot": "close", "on": "rashed", "face": { "rashed": "worried" } },
+        { "by": "narrator", "lines": [32, 32], "shot": "medium", "on": "rashed", "face": { "rashed": "neutral" } },
+        { "by": "narrator", "lines": [33, 33], "insert": { "type": "text", "value": "কমেন্টে জানান!", "bg": "#3a281c" } },
+        { "by": "narrator", "lines": [34, 34], "shot": "medium", "on": "rashed", "face": { "rashed": "surprised" } },
+        { "by": "narrator", "lines": [35, 35], "insert": { "type": "card", "value": "ফলো করুন: জীবনের পাঠ" } },
+        { "by": "narrator", "lines": [36, 36], "insert": { "type": "card", "value": "Subscribe করুন" } }
+      ]
+    }
+  ]
+}

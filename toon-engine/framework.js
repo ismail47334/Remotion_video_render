@@ -27,11 +27,15 @@ function kf(t, keys, ease = eio) {
   }
   return keys[keys.length - 1][1];
 }
-/** camera: c = {x, y, z} = point of the 1920x1080 scene to centre, zoom. bw/bh = scene size (road scene is 3840 wide) */
-const cam = (inner, c, shake = 0, T = 0, bw = 1920, bh = 1080) => {
+/** camera: c = {x, y, z} = point of the scene to centre, zoom. bw/bh = scene size, vw/vh = viewport size */
+const cam = (inner, c, shake = 0, T = 0, bw = 1920, bh = 1080, vw = 1920, vh = 1080) => {
   let x = c.x, y = c.y;
-  if (c.z >= 1) { x = clamp(x, 960 / c.z, bw - 960 / c.z); y = clamp(y, 540 / c.z, bh - 540 / c.z); }
-  return g(inner, `translate(${960 + shake * Math.sin(T * 53)} ${540 + shake * Math.cos(T * 47)}) scale(${c.z}) translate(${-x} ${-y})`);
+  const hx = vw / 2, hy = vh / 2;
+  if (c.z >= 1) {
+    x = bw >= vw / c.z ? clamp(x, hx / c.z, bw - hx / c.z) : bw / 2;
+    y = bh >= vh / c.z ? clamp(y, hy / c.z, bh - hy / c.z) : bh / 2;
+  }
+  return g(inner, `translate(${hx + shake * Math.sin(T * 53)} ${hy + shake * Math.cos(T * 47)}) scale(${c.z}) translate(${-x} ${-y})`);
 };
 
 // ------------------------------------------------------------ transcript loading ---
@@ -65,7 +69,7 @@ function buildSentences(words, fix) {
     WORDS.push({ spk, s: w.s, e: w.e, n: t.length });
     if (st === null) st = w.s;
     cur.push(t); last = w.e;
-    if (/[।?!…\.]$/.test(t)) flush(w.e);
+    if (/[।?!…\.]["”']?$/.test(t)) flush(w.e);
   }
   flush(last);
   for (const s of SENTS) for (const [a, b] of fix) s.t = s.t.split(a).join(b);
@@ -131,6 +135,7 @@ function project(opts) {
     const p = back((ctx.ta - s.s + 0.05) / 0.2), out = clamp((s.e + (o.hold ?? 0.45) - ctx.ta) / 0.12);
     return g(bub(0, 0, o.lines ?? wrap(s.t, o.maxChars ?? 34), o), `translate(${x} ${y}) scale(${(0.6 + 0.4 * p) * (0.85 + 0.15 * out)})`, { op: Math.min(clamp(p * 2), out) });
   }
+  const PW = opts.width ?? 1920, PH = opts.height ?? 1080;
   function subtitle(T) {
     if (opts.narrator === null || opts.narrator === undefined) return '';
     const { ta, gap } = audioAt(T);
@@ -139,8 +144,11 @@ function project(opts) {
       if (s.spk !== opts.narrator || dialogue.has(i) || s.tag) continue;
       if (ta >= s.s - 0.05 && ta <= s.e + 0.2 && !(gap && ta > s.e)) {
         const a = Math.min(clamp((ta - s.s + 0.05) / 0.12), clamp((s.e + 0.2 - ta) / 0.12));
-        const w = s.t.length * 21 + 70;
-        return g(rect(-w / 2, -40, w, 64, '#140e0a', { rx: 14, sw: 0, stroke: 'none', op: 0.55 }) + text(0, 4, s.t, { size: 40, fill: '#f8f1e2', w: 600 }), 'translate(960 1010)', { op: a });
+        const lines = wrap(s.t, PW < 1200 ? 22 : 52);
+        const lh = 48, w = Math.max(...lines.map(l => l.length)) * 21 + 70, h = lines.length * lh + 18;
+        const bg = rect(-w / 2, -h + 24, w, h, '#140e0a', { rx: 14, sw: 0, stroke: 'none', op: 0.62 });
+        const tx = lines.map((l, idx) => text(0, -h + 58 + idx * lh, l, { size: 38, fill: '#f8f1e2', w: 600 })).join('');
+        return g(bg + tx, `translate(${PW / 2} ${PH > PW ? PH - 200 : PH - 70})`, { op: a });
       }
     }
     return '';
@@ -150,7 +158,7 @@ function project(opts) {
   /** add a shot. draw(ctx) returns SVG; ctx = {T (video time), lt (time in shot), ta (voice time), gap (true while inside an inserted gap)}
    *  tin = transition INTO this shot: {type:'fade'|'dip'|'white'|'wipe', d:seconds} or undefined for a hard cut */
   const shot = (s, e, draw, tin, name) => SH.push({ s, e, draw, tin, name });
-  const P = { opts, W, H, WORDS, SENTS, GAPS, A, gapStart, audioAt, AUDIO_END, TAIL, CARD, SH, shot, actor, sbub, subtitle, mouthOf,
+  const P = { opts, W: PW, H: PH, WORDS, SENTS, GAPS, A, gapStart, audioAt, AUDIO_END, TAIL, CARD, SH, shot, actor, sbub, subtitle, mouthOf,
     get TOTAL() { return A(AUDIO_END) + TAIL + CARD; }, audio: { moods: [], sfx: [] }, voice: opts.voice ? path.resolve(base, opts.voice) : null, baseDir: base };
   P.frame = (T) => frame(P, T);
   /** music mood for a time range (video time). mood: theme | sad | memory | sparse | swell | light | tense | none */
@@ -177,13 +185,13 @@ function bub(x, y, lines, o = {}) {
   return g(s, `translate(${x} ${y}) scale(${o.sc ?? 1})`);
 }
 const pop = (t, t0, dur = 0.25) => back((t - t0) / dur);
-const memoryFX = (k = 1) => `<rect width="${W}" height="${H}" fill="#f2cf8a" opacity="${0.28 * k}" style="mix-blend-mode:multiply"/><rect width="${W}" height="${H}" fill="url(#memEdge)" opacity="${k}"/>`;
-const darkFX = (k) => `<rect width="${W}" height="${H}" fill="#121a2e" opacity="${0.45 * k}" style="mix-blend-mode:multiply"/>`;
-const tintFX = (color, k) => `<rect width="${W}" height="${H}" fill="${color}" opacity="${k}" style="mix-blend-mode:multiply"/>`;
+const memoryFX = (k = 1, vw = W, vh = H) => `<rect width="${vw}" height="${vh}" fill="#f2cf8a" opacity="${0.28 * k}" style="mix-blend-mode:multiply"/><rect width="${vw}" height="${vh}" fill="url(#memEdge)" opacity="${k}"/>`;
+const darkFX = (k, vw = W, vh = H) => `<rect width="${vw}" height="${vh}" fill="#121a2e" opacity="${0.45 * k}" style="mix-blend-mode:multiply"/>`;
+const tintFX = (color, k, vw = W, vh = H) => `<rect width="${vw}" height="${vh}" fill="${color}" opacity="${k}" style="mix-blend-mode:multiply"/>`;
 function silhouette(inner, rim = true) { return (rim ? g(inner, 'translate(-4 -2)', { filter: 'url(#rim)' }) : '') + g(inner, null, { filter: 'url(#sil)' }); }
 /** split-screen panel: draw a full scene, camera cm, into the left (x0=0) or right (x0=960) half */
 const panel = (inner, cm, x0) => `<defs><clipPath id="pc${x0}"><rect x="${x0}" y="0" width="960" height="1080"/></clipPath></defs>` + g(g(inner, `translate(${x0 + 480} 540) scale(${cm.z}) translate(${-cm.x} ${-cm.y})`), null, { clip: `url(#pc${x0})` });
-const card = (t, title, sub) => S.titleCard(t, title, sub);
+const card = (t, title, sub, vw = W, vh = H) => S.titleCard(t, title, sub, vw, vh);
 
 const DEFS = `<defs>
 <radialGradient id="glow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffbf5a" stop-opacity=".25"/><stop offset="1" stop-color="#ffbf5a" stop-opacity="0"/></radialGradient>
@@ -198,7 +206,7 @@ const DEFS = `<defs>
 
 function drawShot(P, i, T) { const sh = P.SH[i]; const { ta, gap } = P.audioAt(T); return sh.draw({ T, lt: T - sh.s, ta, gap }); }
 function frame(P, T) {
-  const SH = P.SH;
+  const SH = P.SH, PW = P.W ?? W, PH = P.H ?? H;
   let i = SH.findIndex(sh => T >= sh.s && T < sh.e); if (i < 0) i = SH.length - 1;
   const sh = SH[i];
   let s = drawShot(P, i, T);
@@ -206,17 +214,17 @@ function frame(P, T) {
   if (tin && i > 0 && lt < tin.d) {
     const u = lt / tin.d;
     if (tin.type === 'fade') s = drawShot(P, i - 1, T) + g(s, null, { op: sm(u) });
-    if (tin.type === 'dip') s += `<rect width="${W}" height="${H}" fill="#000" opacity="${1 - sm(u)}"/>`;
-    if (tin.type === 'white') s += `<rect width="${W}" height="${H}" fill="#fff8e8" opacity="${1 - sm(u)}"/>`;
-    if (tin.type === 'wipe') s = drawShot(P, i - 1, T) + `<defs><clipPath id="wp"><rect x="${W * (1 - eio(u))}" y="0" width="${W}" height="${H}"/></clipPath></defs>` + g(s, null, { clip: 'url(#wp)' });
+    if (tin.type === 'dip') s += `<rect width="${PW}" height="${PH}" fill="#000" opacity="${1 - sm(u)}"/>`;
+    if (tin.type === 'white') s += `<rect width="${PW}" height="${PH}" fill="#fff8e8" opacity="${1 - sm(u)}"/>`;
+    if (tin.type === 'wipe') s = drawShot(P, i - 1, T) + `<defs><clipPath id="wp"><rect x="${PW * (1 - eio(u))}" y="0" width="${PW}" height="${PH}"/></clipPath></defs>` + g(s, null, { clip: 'url(#wp)' });
   }
   const nx = SH[i + 1];
   if (nx && nx.tin && (nx.tin.type === 'dip' || nx.tin.type === 'white') && T > sh.e - nx.tin.d) {
     const u = (T - (sh.e - nx.tin.d)) / nx.tin.d;
-    s += `<rect width="${W}" height="${H}" fill="${nx.tin.type === 'dip' ? '#000' : '#fff8e8'}" opacity="${sm(u)}"/>`;
+    s += `<rect width="${PW}" height="${PH}" fill="${nx.tin.type === 'dip' ? '#000' : '#fff8e8'}" opacity="${sm(u)}"/>`;
   }
   s += P.subtitle(T);
-  s += `<rect width="${W}" height="${H}" fill="#c9a36a" opacity=".14" style="mix-blend-mode:multiply"/><rect width="${W}" height="${H}" fill="url(#vig)"/>`;
+  s += `<rect width="${PW}" height="${PH}" fill="#c9a36a" opacity=".14" style="mix-blend-mode:multiply"/><rect width="${PW}" height="${PH}" fill="url(#vig)"/>`;
   return DEFS + s;
 }
 /** sanity checks: gaps/overlaps in shot coverage */

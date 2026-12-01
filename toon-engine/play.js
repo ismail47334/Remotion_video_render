@@ -23,6 +23,9 @@ const EXPRS = ['neutral', 'happy', 'sad', 'angry', 'talking', 'surprised', 'cryi
 function build(cfg) {
   const base = cfg.baseDir ?? process.cwd();
   const SPraw = typeof cfg.screenplay === 'string' ? JSON.parse(fs.readFileSync(path.resolve(base, cfg.screenplay), 'utf8')) : cfg.screenplay;
+  const PW = SPraw.aspect === '9:16' ? 1080 : (SPraw.width ?? 1920);
+  const PH = SPraw.aspect === '9:16' ? 1920 : (SPraw.height ?? 1080);
+  const isVert = PH > PW;
   const ST = loadStory(SPraw, base);
   const chars = ST.chars, locs = ST.locations;
   const ids = Object.keys(chars);
@@ -62,7 +65,7 @@ function build(cfg) {
     });
     gaps.push([0, lead]);
   }
-  const P = F.project({ baseDir: base, sentences: sentences ?? undefined, transcript: voice ? voice.transcript : undefined, voice: voice ? voice.audio : undefined,
+  const P = F.project({ baseDir: base, width: PW, height: PH, sentences: sentences ?? undefined, transcript: voice ? voice.transcript : undefined, voice: voice ? voice.audio : undefined,
     gaps, narrator: 0, dialogue: [], tail: SPraw.tail ?? 1.2, card: ST.endCard ? 3.6 : 0.8, fix: SPraw.fix });
   const A = P.A;
   if (voice) {
@@ -164,13 +167,14 @@ function build(cfg) {
     const mid = xs.length ? (Math.min(...xs) + Math.max(...xs)) / 2 : k.bw / 2;
     const span = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
     const one = grp[0], sN = one ? (chars[one].__animal ? 0.8 : (chars[one].__scale ?? 1)) : 1;
+    const minZ = isVert ? PH / H : 1;
     switch (shot) {
-      case 'wide': return { x: k.bw > W ? mid : W / 2, y: 540, z: 1.0 };
-      case 'full': case 'two': { const z = clamp(1650 / (span + 640 * k.sc / 1.5), 1.02, 1.9); return { x: mid, y: k.floor - 470 / z, z }; }
-      case 'medium': { const z = clamp(1.6 / sN * (1.5 / k.sc), 1.3, 2.9); const lk = b.listener && st[b.listener] ? Math.sign(st[b.listener].x - st[one].x) * 110 / z : 0; return { x: st[one].x + lk, y: headY(k, one, st[one]) + 200 / z, z }; }
-      case 'close': { const z = clamp(2.25 / sN * (1.5 / k.sc), 1.9, 3.6); return { x: st[one].x, y: headY(k, one, st[one]) + 120 / z, z }; }
-      case 'extreme': { const z = clamp(3.2 / sN * (1.5 / k.sc), 2.6, 4.6); return { x: st[one].x, y: headY(k, one, st[one]) + 60 / z, z }; }
-      default: return { x: mid, y: 540, z: 1.0 };
+      case 'wide': return { x: isVert || k.bw > W ? mid : W / 2, y: 540, z: minZ };
+      case 'full': case 'two': { const z = isVert ? clamp(1050 / (span + 440 * k.sc / 1.5), minZ, 2.5) : clamp(1650 / (span + 640 * k.sc / 1.5), 1.02, 1.9); return { x: mid, y: k.floor - (isVert ? 340 : 470) / z, z }; }
+      case 'medium': { const z = isVert ? clamp(2.35 / sN * (1.5 / k.sc), 2.0, 3.6) : clamp(1.6 / sN * (1.5 / k.sc), 1.3, 2.9); const lk = b.listener && st[b.listener] ? Math.sign(st[b.listener].x - st[one].x) * (isVert ? 65 : 110) / z : 0; return { x: st[one].x + lk, y: headY(k, one, st[one]) + (isVert ? 150 : 200) / z, z }; }
+      case 'close': { const z = isVert ? clamp(3.2 / sN * (1.5 / k.sc), 2.7, 4.5) : clamp(2.25 / sN * (1.5 / k.sc), 1.9, 3.6); return { x: st[one].x, y: headY(k, one, st[one]) + 120 / z, z }; }
+      case 'extreme': { const z = isVert ? clamp(4.2 / sN * (1.5 / k.sc), 3.4, 5.5) : clamp(3.2 / sN * (1.5 / k.sc), 2.6, 4.6); return { x: st[one].x, y: headY(k, one, st[one]) + 60 / z, z }; }
+      default: return { x: mid, y: 540, z: minZ };
     }
   };
   // default shot choice + continuity plan
@@ -211,9 +215,12 @@ function build(cfg) {
     if (follow.length || b.move === 'follow') { const f = frame(b, st, b.shot, b.on); target = { ...f, z: b.camStart.z }; }
     let c = { ...target, z: target.z + (b.camEnd.z - b.camStart.z) * eio(lt / Math.max(1, d)) };
     if (b.panFrom) { const u = eio(lt / Math.min(1.6, d * 0.6)); c = { x: b.panFrom.x + (c.x - b.panFrom.x) * u, y: b.panFrom.y + (c.y - b.panFrom.y) * u, z: b.panFrom.z + (c.z - b.panFrom.z) * u }; }
-    const k = b.kit;
-    c.z = Math.max(1, c.z);
-    if (c.z >= 1) { c.x = clamp(c.x, 960 / c.z, k.bw - 960 / c.z); c.y = clamp(c.y, 540 / c.z, H - 540 / c.z); }
+    const k = b.kit, minZ = isVert ? PH / H : 1;
+    c.z = Math.max(minZ, c.z);
+    if (c.z >= 1) {
+      c.x = k.bw >= PW / c.z ? clamp(c.x, (PW / 2) / c.z, k.bw - (PW / 2) / c.z) : k.bw / 2;
+      c.y = H >= PH / c.z ? clamp(c.y, (PH / 2) / c.z, H - (PH / 2) / c.z) : H / 2;
+    }
     return c;
   };
 
@@ -295,28 +302,33 @@ function build(cfg) {
     let out = '';
     for (const i of sents) {
       const S1 = P.SENTS[i]; if (!S1 || S1.tag || c.ta < S1.s - 0.05 || c.ta > S1.e + 0.5) continue;
-      const lines = F.wrap(S1.t, 30), size = 36, w = Math.max(...lines.map(l => l.length)) * size * 0.5 + 60, h = lines.length * size * 1.32 + size * 0.62;
+      const lines = F.wrap(S1.t, isVert ? 20 : 30), size = isVert ? 34 : 36, w = Math.max(...lines.map(l => l.length)) * size * 0.5 + 60, h = lines.length * size * 1.32 + size * 0.62;
       const top = o.__animal ? k.floor - k.sc * 0.8 * 140 : (s.floor ? k.floor - 160 * k.sc * (o.__scale ?? 1) : s.sit ? k.floor - 240 * k.sc * (o.__scale ?? 1) : k.floor - 305 * k.sc * (o.__scale ?? 1));
-      const hx = (s.x - cm.x) * cm.z + 960, hy = (top - cm.y) * cm.z + 540;
-      let bx = clamp(hx, w / 2 + 24, W - w / 2 - 24), by = hy - 24, tail = clamp(hx - bx, -w / 2 + 30, w / 2 - 30);
+      const hx = (s.x - cm.x) * cm.z + PW / 2, hy = (top - cm.y) * cm.z + PH / 2;
+      let bx = clamp(hx, w / 2 + 24, PW - w / 2 - 24), by = hy - 24, tail = clamp(hx - bx, -w / 2 + 30, w / 2 - 30);
       if (by - h < 20) { by = h + 30; tail = clamp(hx - bx, -w / 2 + 30, w / 2 - 30); }
-      if (hx < -80 || hx > W + 80) { by = h + 40; tail = 0; }
+      if (hx < -80 || hx > PW + 80) { by = h + 40; tail = 0; }
       const p = back((c.ta - S1.s + 0.05) / 0.22), outA = clamp((S1.e + 0.5 - c.ta) / 0.15);
       out += g(F.bub(0, 0, lines, { size, w, tail }), `translate(${bx} ${by}) scale(${0.6 + 0.4 * p})`, { op: Math.min(clamp(p * 2), outA) });
     }
     return out;
   }
-  const subtitleText = (t, a = 1) => { const w = t.length * 21 + 70; return g(rect(-w / 2, -40, w, 64, '#140e0a', { rx: 14, sw: 0, stroke: 'none', op: 0.55 }) + text(0, 4, t, { size: 40, fill: '#f8f1e2', w: 600 }), 'translate(960 1010)', { op: a }); };
+  const subtitleText = (t, a = 1) => {
+    const lines = F.wrap(t, isVert ? 22 : 52), lh = 48, w = Math.max(...lines.map(l => l.length)) * 21 + 70, h = lines.length * lh + 18;
+    const bg = rect(-w / 2, -h + 24, w, h, '#140e0a', { rx: 14, sw: 0, stroke: 'none', op: 0.62 });
+    const tx = lines.map((l, idx) => text(0, -h + 58 + idx * lh, l, { size: 38, fill: '#f8f1e2', w: 600 })).join('');
+    return g(bg + tx, `translate(${PW / 2} ${isVert ? PH - 200 : PH - 70})`, { op: a });
+  };
   function drawInsert(b, c) {
-    const ins = b.insert, lt = c.T - b.T0, z = 1 + 0.08 * eio(lt / D(b));
-    let s = `<rect width="${W}" height="${H}" fill="${ins.bg ?? '#4a3426'}"/><circle cx="960" cy="560" r="760" fill="#8a6a4e" opacity=".5"/>`;
-    if (ins.type === 'photo') s += g(portrait(L, F.K.clean(chars[ins.of]), { deceased: !!ins.deceased, id: b.si + '_' + b.bi }), `translate(960 540) scale(1.7)`);
-    else if (ins.type === 'money') s += S.taka(960, 560, 2.4, ins.value ?? '১০০', ins.color ?? '#8ea6c9');
-    else if (ins.type === 'text' || ins.type === 'letter') s += g(rect(-420, -260, 840, 520, '#fbf8f0', { sw: 3, rx: 6 }) + F.wrap(String(ins.value ?? ''), 24).map((l, i, arr) => text(0, -20 * arr.length + i * 74 + 20, l, { size: 54 })).join(''), `translate(960 540) rotate(-1.5)`);
-    else if (ins.type === 'clock') s = `<rect width="${W}" height="${H}" fill="#d9c6a0"/>` + S.wallClock(960, 540, 320, (ins.from ?? 9) + lt * (ins.speed ?? 1.5), (lt * (ins.speed ?? 1.5) * 60) % 60);
-    else if (ins.type === 'object') s += g((PROPS[ins.prop] ?? PROPS.money)({ value: ins.value, color: ins.color, full: ins.full, empty: ins.empty }), `translate(960 600) scale(${ins.scale ?? 4})`);
-    else if (ins.type === 'card') s = `<rect width="${W}" height="${H}" fill="#0f0b08"/>` + g(text(960, 560, ins.value ?? '', { size: 64, fill: '#e9dcc0' }), null, { op: Math.min(sm(lt / 0.4), sm((D(b) - lt) / 0.35)) });
-    if (ins.type !== 'card') s = g(s, `translate(960 540) scale(${z}) translate(-960 -540)`);
+    const ins = b.insert, lt = c.T - b.T0, z = 1 + 0.08 * eio(lt / D(b)), cx = PW / 2, cy = PH / 2, scI = isVert ? 0.85 : 1;
+    let s = `<rect width="${PW}" height="${PH}" fill="${ins.bg ?? '#4a3426'}"/><circle cx="${cx}" cy="${cy + 20}" r="${Math.max(PW, PH) * 0.48}" fill="#8a6a4e" opacity=".5"/>`;
+    if (ins.type === 'photo') s += g(portrait(L, F.K.clean(chars[ins.of]), { deceased: !!ins.deceased, id: b.si + '_' + b.bi }), `translate(${cx} ${cy}) scale(${1.7 * scI})`);
+    else if (ins.type === 'money') s += S.taka(cx, cy + 20, 2.4 * scI, ins.value ?? '১০০', ins.color ?? '#8ea6c9');
+    else if (ins.type === 'text' || ins.type === 'letter') s += g(rect(-420, -260, 840, 520, '#fbf8f0', { sw: 3, rx: 6 }) + F.wrap(String(ins.value ?? ''), 24).map((l, i, arr) => text(0, -20 * arr.length + i * 74 + 20, l, { size: 54 })).join(''), `translate(${cx} ${cy}) scale(${scI}) rotate(-1.5)`);
+    else if (ins.type === 'clock') s = `<rect width="${PW}" height="${PH}" fill="#d9c6a0"/>` + S.wallClock(cx, cy, 320 * scI, (ins.from ?? 9) + lt * (ins.speed ?? 1.5), (lt * (ins.speed ?? 1.5) * 60) % 60);
+    else if (ins.type === 'object') s += g((PROPS[ins.prop] ?? PROPS.money)({ value: ins.value, color: ins.color, full: ins.full, empty: ins.empty }), `translate(${cx} ${cy + 60}) scale(${(ins.scale ?? 4) * scI})`);
+    else if (ins.type === 'card') s = `<rect width="${PW}" height="${PH}" fill="#0f0b08"/>` + g(F.wrap(String(ins.value ?? ''), isVert ? 18 : 34).map((l, i, arr) => text(cx, cy - (arr.length - 1) * 42 + i * 84, l, { size: isVert ? 54 : 64, fill: '#e9dcc0' })).join(''), null, { op: Math.min(sm(lt / 0.4), sm((D(b) - lt) / 0.35)) });
+    if (ins.type !== 'card') s = g(s, `translate(${cx} ${cy}) scale(${z}) translate(${-cx} ${-cy})`);
     return s;
   }
   function drawBeat(b, c) {
@@ -326,7 +338,7 @@ function build(cfg) {
       // the line spoken over an insert becomes a subtitle
       const i = voice ? (b.sent ? b.sent[0] : null) : b.sentIdx;
       if (i !== null && i !== undefined && P.SENTS[i] && b.speaker) { const S1 = P.SENTS[i]; if (c.ta >= S1.s - 0.05 && c.ta <= S1.e + 0.3) s += subtitleText(S1.t, Math.min(clamp((c.ta - S1.s + 0.05) / 0.12), clamp((S1.e + 0.3 - c.ta) / 0.12))); }
-      return s + (b.sc.memory ? memoryFX() : '');
+      return s + (b.sc.memory ? memoryFX(1, PW, PH) : '');
     }
     const st = stateAt(b, lt), k = b.kit;
     const cm = camAt(b, lt, st);
@@ -338,16 +350,16 @@ function build(cfg) {
       const d = D(b), u = sm((lt - d * 0.3) / (d * 0.3));
       if (lt > d * 0.3 && lt < d * 0.62) { const xa = st[x.a].x, xb = st[x.b].x, dir = Math.sign(xb - xa) || 1, sa = k.sc * (chars[x.a].__scale ?? 1), sb = k.sc * (chars[x.b].__scale ?? 1); const px = (xa + dir * 75 * sa) + ((xb - dir * 75 * sb) - (xa + dir * 75 * sa)) * u, py = k.floor - 160 * (sa + (sb - sa) * u); scene += g((PROPS[x.prop.name] ?? PROPS.money)({ value: x.prop.value }), `translate(${px} ${py}) scale(${k.sc})`); }
     }
-    let s = F.cam(scene, cm, b.shake ? 6 * Math.max(0, 1 - lt / 0.8) : 0, c.T, k.bw);
+    let s = F.cam(scene, cm, b.shake ? 6 * Math.max(0, 1 - lt / 0.8) : 0, c.T, k.bw, H, PW, PH);
     s += bubbleScreen(b, st, cm, c);
-    if (b.sc.memory) s += memoryFX();
-    if (b.sc.tint) s += F.tintFX(b.sc.tint, 0.25);
+    if (b.sc.memory) s += memoryFX(1, PW, PH);
+    if (b.sc.tint) s += F.tintFX(b.sc.tint, 0.25, PW, PH);
     return s;
   }
 
   // ---------------------------------------------------------------- shots, transitions, sound
-  if (ST.titleCard) { P.shot(0, A(0), (c) => F.card(c.lt, ST.titleCard.text, ST.titleCard.sub), undefined, 'title'); }
-  else P.shot(0, A(0), () => `<rect width="${W}" height="${H}" fill="#000"/>`, undefined, 'lead');
+  if (ST.titleCard) { P.shot(0, A(0), (c) => F.card(c.lt, ST.titleCard.text, ST.titleCard.sub, PW, PH), undefined, 'title'); }
+  else P.shot(0, A(0), () => `<rect width="${PW}" height="${PH}" fill="#000"/>`, undefined, 'lead');
   beats.forEach((b, k) => {
     const pb = beats[k - 1];
     let tin;
@@ -357,8 +369,8 @@ function build(cfg) {
     } else if (b.transition) tin = b.transition === 'cut' ? undefined : { type: b.transition, d: 0.5 };
     P.shot(b.T0, b.T1, (c) => drawBeat(b, c), tin, (b.insert ? 'insert' : b.shot) + (b.say ? ': ' + b.say.slice(0, 24) : ''));
   });
-  if (ST.endCard) P.shot(lastEnd, P.TOTAL, (c) => F.card(c.lt, ST.endCard.text, ST.endCard.sub ?? null), { type: 'dip', d: 1.0 }, 'end');
-  else P.shot(lastEnd, P.TOTAL, () => `<rect width="${W}" height="${H}" fill="#000"/>`, { type: 'dip', d: 0.8 }, 'end');
+  if (ST.endCard) P.shot(lastEnd, P.TOTAL, (c) => F.card(c.lt, ST.endCard.text, ST.endCard.sub ?? null, PW, PH), { type: 'dip', d: 1.0 }, 'end');
+  else P.shot(lastEnd, P.TOTAL, () => `<rect width="${PW}" height="${PH}" fill="#000"/>`, { type: 'dip', d: 0.8 }, 'end');
   // music: one continuous bed per scene (merged when the mood repeats)
   let mood = null, m0 = 0;
   const scenesT = []; beats.forEach((b) => { if (b.newScene) scenesT.push({ t0: b.T0, mood: b.sc.music ?? b.sc.mood ?? 'theme' }); });
