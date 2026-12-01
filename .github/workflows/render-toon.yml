@@ -117,7 +117,7 @@ jobs:
           fi
 
       - name: Upload finished video
-        if: ${{ !inputs.stills_only }}
+        if: ${{ !inputs.stills_only && !inputs.design_only }}
         uses: actions/upload-artifact@v4
         with:
           name: toon-video-${{ steps.proj.outputs.name }}
