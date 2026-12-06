@@ -44,6 +44,12 @@ VOICES = [
 ]
 LANG_CODES = ["as", "bn", "en", "gu", "hi", "kn", "ml", "mr", "or", "pa", "ta", "te"]
 SENT_END = "।!?…"
+# the model card documents these as best-effort inline tags; anything else is
+# dropped instead of being passed through (unknown brackets can be read aloud)
+KNOWN_TAGS = {
+    "laughs", "laugh", "sighs", "sigh", "whisper", "whispers",
+    "sad", "excited", "angry", "happy", "crying", "cries",
+}
 
 
 def die(msg, code=2):
@@ -77,7 +83,12 @@ def parse_script(path, voice, lang, gap_ms, use_tags=True):
                 elif key == "gap":
                     gap_ms = int(val)
                 elif key == "emotion":
-                    tag = None if val.lower() in ("", "none", "off") else val.strip("[]")
+                    tag = None if val.lower() in ("", "none", "off") else val.strip("[]").lower()
+                    if tag and tag not in KNOWN_TAGS:
+                        print("warning: %s:%d unknown emotion tag %r, ignored "
+                              "(allowed: %s)" % (path, lineno, tag, ", ".join(sorted(KNOWN_TAGS))),
+                              file=sys.stderr)
+                        tag = None
                 else:
                     die(f"{path}:{lineno}: unknown directive @{key}")
                 continue
