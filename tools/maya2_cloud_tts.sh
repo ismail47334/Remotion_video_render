@@ -42,6 +42,14 @@ while [ $# -gt 0 ]; do
 done
 
 cd "$STUDIO_DIR"
+
+if [ ! -f ".github/workflows/maya2-tts.yml" ]; then
+  echo "This checkout ($(git branch --show-current)) has no maya2-tts workflow."
+  echo "Run the tool from the main checkout:"
+  echo "  cd \"$STUDIO_DIR/remote-render-repo\" && tools/maya2_cloud_tts.sh $PROJECT_DIR ..."
+  exit 1
+fi
+
 mkdir -p "$PROJECT_DIR"
 
 if [ -n "$TEXT" ]; then
