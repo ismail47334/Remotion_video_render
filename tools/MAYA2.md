@@ -38,9 +38,8 @@ Ahana | bn | কিন্তু এবার সবাই খুশি।
 - `@voice` / `@lang` / `@gap` (ms silence) / `@emotion` persist until changed.
 - `Voice | lang | text` overrides for one line.
 - Long lines are split at `। ! ? … .` (about 220 chars) so the model never gets a paragraph.
-- `[sad]`, `[laughs]`, `[whispers]`, `[excited]`, `[sighs]` are **best effort** in the
-  model card — they are passed to the model as text. Check the output; if a tag gets read
-  aloud, drop it or run with `--strip-tags`.
+- Emotion tags (see below) are best effort: `[sad]`, `[excited]`, `[laughs]`, `[sighs]`,
+  `[whisper]`, `[angry]`, `[happy]`, `[crying]`. Unknown brackets are dropped.
 
 ## Output
 
@@ -56,18 +55,35 @@ Word timestamps are **not** produced by the TTS. Feed `voice.wav` +
 `script_tokens.json` to `tools/forced_align.py` (workflow `align-ctc.yml`) to get
 `words.js`, then point the screenplay `voice: {audio, transcript}` at them.
 
-## Speed / cost (measured facts)
+## Speed / cost (measured on this repo)
 
-Model card numbers: 12.5 audio frames per second = real time. 4-bit on a small mini PC
-≈ 14 fps (1.1×), 8-bit desktop ≈ 28 fps, CUDA ≈ 40 fps. A GitHub runner is 4 vCPU:
-expect roughly **0.3–0.6× real time** — a 1 minute voice-over takes about 2–3 minutes
-of job time after the build is cached.
+Measured on a GitHub `ubuntu-latest` runner (4 vCPU), Q4_K_M backbone:
 
-- First run builds llama.cpp (~10–15 min); `actions/cache` keeps it for later runs.
-- Public repo → GitHub-hosted minutes are free. Every run also costs a cache restore of
-  the model (~1.3–3.6 GB).
+| run | what | time |
+|---|---|---|
+| first | download + build llama.cpp + quantize + 3 segments | 8m 30s |
+| later | cache restored, 2 segments | 2m 58s |
+| later | cache restored, 4 segments (25 s audio) | ~4m |
+
+Generation speed is **x6–8 slower than real time** (a 3.2 s line takes ~23 s, a 25 s
+voice-over ~2m 30s of generation). Plan roughly **7 minutes of job per minute of speech**
+on the first pass of a project; the build is cached, the model is re-downloaded or restored.
+
+- Public repo → GitHub-hosted minutes are free.
 - Backbone precision: `q4` (quantized in the job, fastest), `q6`, `q8`, `bf16`
   (quality order: bf16 ≥ q8 > q6 > q4, speed the other way round).
+
+## Emotion
+
+There is no style/emotion input in the model — the prompt is `<|lang|> text <|audio|>`, so
+"emotion" comes from the writing, the voice and the clock, plus these inline tags:
+`[sad] [excited] [laughs] [sighs] [whisper] [angry] [happy] [crying]`.
+Only these are passed through; any other bracket is dropped (an unknown tag can be read
+aloud). Use `@emotion sad` in the script file or `--strip-tags` to turn tags off.
+
+Measured: the same line with `[sad]` came out **38% longer** (8.08 s vs 5.84 s) — a slower,
+heavier delivery. `[excited]` kept the same length but changed the delivery. Judge by ear;
+result varies per voice and seed.
 
 ## Limits to keep in mind
 
