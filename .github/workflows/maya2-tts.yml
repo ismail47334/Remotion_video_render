@@ -1,0 +1,282 @@
+name: maya2-tts
+
+# Text -> voice-over with Maya 2 Native (Bengali + 11 Indian languages + English).
+# Runs the llama-tts binary from the ROCmFPX fork of llama.cpp on CPU (no GPU needed).
+# Docs: tools/MAYA2.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      text:
+        description: 'Text to speak, one segment per line (empty = use "script")'
+        required: false
+        default: ''
+      project:
+        description: 'Project folder, e.g. projects/salma (optional; output goes to its assets/)'
+        required: false
+        default: ''
+      script:
+        description: 'Script file in the repo, e.g. projects/salma/voice_script.txt (used when text is empty)'
+        required: false
+        default: ''
+      voice:
+        description: 'Voice: Ahana Vaidehi Malini Charvi Jahnavi Anirban Nakul Vasant Siddhant Satvik Abhay Nivedita Ishwari Ritvik Vrinda Sreekar Kayal Shaunak Akshat Tanushree'
+        required: false
+        default: 'Ahana'
+      lang:
+        description: 'Language code: bn en hi ta te kn ml mr gu pa or as'
+        required: false
+        default: 'bn'
+      seed:
+        description: 'Seed (same seed = same audio)'
+        required: false
+        default: '42'
+      quant:
+        description: 'Backbone precision'
+        type: choice
+        options: [q4, q6, q8, bf16]
+        default: 'q4'
+      gap_ms:
+        description: 'Silence between segments (ms)'
+        required: false
+        default: '250'
+      commit:
+        description: 'Commit the audio into the project folder (needed by render-toon)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+env:
+  # pinned so a rebuild is reproducible; bump when you want a newer fork
+  LLAMA_REF: ffe8b6d38711f2900fcb5bcc657a42c7e86de1f7
+  LLAMA_REPO: https://github.com/HarshaVardhan3002/ROCmFPX
+  MODEL_REPO: Harsha001/Maya2-Native-GGUF
+  MODEL_REV: f40c0c2f8aceed24c0e7b10041ac886aff52848c
+  MAYA_DIR: ${{ github.workspace }}/.maya2
+
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -1
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake build-essential ffmpeg
+
+      - name: Resolve inputs
+        id: in
+        env:
+          IN_TEXT: ${{ inputs.text }}
+          IN_PROJECT: ${{ inputs.project }}
+          IN_SCRIPT: ${{ inputs.script }}
+        run: |
+          P="${IN_PROJECT%/}"
+          S="$IN_SCRIPT"
+          if [ -n "$P" ] && [ -z "$S" ]; then
+            for f in voice_script.txt voice.txt script.txt; do
+              if [ -f "$P/$f" ]; then S="$P/$f"; break; fi
+            done
+          fi
+          if [ -z "$S" ] && [ -z "$IN_TEXT" ]; then
+            echo "::error::give 'text' or 'script' (or a project with voice_script.txt)"
+            exit 1
+          fi
+          if [ -n "$P" ]; then
+            OUT="$P/assets"
+            NAME="voice"
+          else
+            OUT="maya2-out"
+            NAME="voice"
+          fi
+          echo "script=$S" >> "$GITHUB_OUTPUT"
+          echo "project=$P" >> "$GITHUB_OUTPUT"
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          if [ -n "$P" ]; then echo "pname=$(basename "$P")" >> "$GITHUB_OUTPUT"; else echo "pname=adhoc" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Restore model cache
+        id: cache-model
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MAYA_DIR }}/models
+          key: maya2-models-${{ inputs.quant }}-${{ env.MODEL_REV }}
+
+      - name: Download Maya2 GGUF (${{ inputs.quant }})
+        env:
+          QUANT: ${{ inputs.quant }}
+        run: |
+          mkdir -p "$MAYA_DIR/models"
+          cd "$MAYA_DIR/models"
+          base="https://huggingface.co/$MODEL_REPO/resolve/$MODEL_REV"
+          get() { [ -f "$1" ] || curl -L --fail --retry 5 --retry-delay 3 -o "$1" "$base/$1"; }
+          case "$QUANT" in
+            q4|bf16) get Maya2-Native-BF16.gguf ;;
+            q6)      get Maya2-Native-Q6_K_ROCMFPX.gguf ;;
+            q8)      get Maya2-Native-Q8_0_ROCMFPX.gguf ;;
+          esac
+          get mmproj-Maya2-Native-Q8_0.gguf
+          ls -lh
+
+      - name: Restore build cache
+        id: cache-build
+        uses: actions/cache@v4
+        with:
+          path: ROCmFPX
+          key: rocmfpx-${{ env.LLAMA_REF }}-v1
+          restore-keys: rocmfpx-${{ env.LLAMA_REF }}-
+
+      - name: Build llama-tts (CPU)
+        run: |
+          if [ ! -d ROCmFPX/.git ]; then
+            git clone --depth 1 --branch main "$LLAMA_REPO" ROCmFPX
+            git -C ROCmFPX fetch --depth 1 origin "$LLAMA_REF" || true
+            git -C ROCmFPX checkout "$LLAMA_REF" 2>/dev/null || true
+          fi
+          cd ROCmFPX
+          if [ ! -x build/bin/llama-tts ]; then
+            cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON \
+              -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+            cmake --build build --target llama-tts llama-quantize -j"$(nproc)"
+          else
+            echo "llama-tts restored from cache"
+          fi
+          ls -lh build/bin/llama-tts build/bin/llama-quantize
+
+      - name: Quantize backbone to Q4_K_M
+        if: ${{ inputs.quant == 'q4' }}
+        run: |
+          cd "$MAYA_DIR/models"
+          if [ ! -f Maya2-Q4_K_M.gguf ]; then
+            "$GITHUB_WORKSPACE/ROCmFPX/build/bin/llama-quantize" \
+              Maya2-Native-BF16.gguf Maya2-Q4_K_M.gguf Q4_K_M
+          fi
+          ls -lh Maya2-Q4_K_M.gguf
+
+      - name: Pick model files
+        id: model
+        env:
+          QUANT: ${{ inputs.quant }}
+        run: |
+          cd "$MAYA_DIR/models"
+          case "$QUANT" in
+            q4)   M=Maya2-Q4_K_M.gguf ;;
+            q6)   M=Maya2-Native-Q6_K_ROCMFPX.gguf ;;
+            q8)   M=Maya2-Native-Q8_0_ROCMFPX.gguf ;;
+            bf16) M=Maya2-Native-BF16.gguf ;;
+          esac
+          echo "backbone=$MAYA_DIR/models/$M" >> "$GITHUB_OUTPUT"
+          echo "mmproj=$MAYA_DIR/models/mmproj-Maya2-Native-Q8_0.gguf" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test (CPU, rebuild once if the cached build is unusable)
+        env:
+          BIN: ${{ github.workspace }}/ROCmFPX/build/bin/llama-tts
+          MODEL: ${{ steps.model.outputs.backbone }}
+          MMPROJ: ${{ steps.model.outputs.mmproj }}
+          TMP: ${{ runner.temp }}
+        run: |
+          run() { "$BIN" -m "$MODEL" -mm "$MMPROJ" -ngl 0 -t "$(nproc)" \
+                    --tts-lang en -p "{Ahana}: ok" -o "$TMP/smoke.wav" >"$TMP/smoke.log" 2>&1; }
+          if run && [ -s "$TMP/smoke.wav" ]; then echo "cached build works"; exit 0; fi
+          echo "::warning::cached build failed, rebuilding from scratch"
+          rm -rf "$GITHUB_WORKSPACE/ROCmFPX/build"
+          cd "$GITHUB_WORKSPACE/ROCmFPX"
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON \
+            -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+          cmake --build build --target llama-tts llama-quantize -j"$(nproc)"
+          run || { echo "::error::llama-tts cannot run on this runner"; tail -40 "$TMP/smoke.log"; exit 1; }
+
+      - name: Write script file
+        id: write
+        env:
+          IN_TEXT: ${{ inputs.text }}
+          SCRIPT: ${{ steps.in.outputs.script }}
+          PROJ: ${{ steps.in.outputs.project }}
+        run: |
+          if [ -z "$SCRIPT" ]; then
+            SCRIPT="$RUNNER_TEMP/voice_script.txt"
+            printf '%s\n' "$IN_TEXT" > "$SCRIPT"
+            if [ -n "$PROJ" ]; then
+              echo "$IN_TEXT" > "$PROJ/voice_script.txt"
+              SCRIPT="$PROJ/voice_script.txt"
+            fi
+          fi
+          echo "script=$SCRIPT" >> "$GITHUB_OUTPUT"
+          echo "--- $SCRIPT"; cat "$SCRIPT"
+
+      - name: Generate voice-over
+        id: tts
+        env:
+          BIN: ${{ github.workspace }}/ROCmFPX/build/bin/llama-tts
+          MODEL: ${{ steps.model.outputs.backbone }}
+          MMPROJ: ${{ steps.model.outputs.mmproj }}
+          OUT: ${{ steps.in.outputs.out }}
+        run: |
+          mkdir -p "$OUT"
+          python tools/maya2_tts.py \
+            --bin "$BIN" \
+            --model "$MODEL" \
+            --mmproj "$MMPROJ" \
+            --script "${{ steps.write.outputs.script }}" \
+            --out "$OUT" --name "${{ steps.in.outputs.name }}" \
+            --voice "${{ inputs.voice }}" --lang "${{ inputs.lang }}" \
+            --seed "${{ inputs.seed }}" --gap-ms "${{ inputs.gap_ms }}" \
+            --threads "$(nproc)"
+          ls -lh "$OUT"
+          ffprobe -v error -show_entries format=duration -of default=nw=1 "$OUT/${{ steps.in.outputs.name }}.wav" || true
+
+      - name: Upload voice-over
+        uses: actions/upload-artifact@v4
+        with:
+          name: maya2-voice-${{ steps.in.outputs.pname }}
+          path: |
+            ${{ steps.in.outputs.out }}/${{ steps.in.outputs.name }}.wav
+            ${{ steps.in.outputs.out }}/${{ steps.in.outputs.name }}.srt
+            ${{ steps.in.outputs.out }}/segments.json
+            ${{ steps.in.outputs.out }}/script_tokens.json
+            ${{ steps.in.outputs.out }}/timings.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Commit voice-over to the project
+        if: ${{ inputs.project != '' && inputs.commit }}
+        env:
+          PROJ: ${{ steps.in.outputs.project }}
+          NAME: ${{ steps.in.outputs.name }}
+        run: |
+          git config user.name "maya2-bot"
+          git config user.email "actions@users.noreply.github.com"
+          for f in "$NAME.wav" "$NAME.srt" segments.json script_tokens.json timings.txt; do
+            if [ -f "$PROJ/assets/$f" ]; then git add "$PROJ/assets/$f"; fi
+          done
+          if [ -f "$PROJ/voice_script.txt" ]; then git add "$PROJ/voice_script.txt"; fi
+          if git diff --staged --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "Maya2 voice: $PROJ (${{ inputs.voice }}, ${{ inputs.lang }}) [skip ci]"
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maya2-logs
+          path: |
+            ${{ steps.in.outputs.out }}/timings.txt
+            ${{ runner.temp }}/smoke.log
+          if-no-files-found: warn
+          retention-days: 7
