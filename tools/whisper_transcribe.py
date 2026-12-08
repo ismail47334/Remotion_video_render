@@ -95,6 +95,64 @@ def write_vtt(segments: List[Dict[str, Any]], path: Path) -> None:
             fh.write(f"{i}\n{fmt_ts(s['start'], '.')} --> {fmt_ts(s['end'], '.')}\n{s['text']}\n\n")
 
 
+def split_into_cues(
+    segments: List[Dict[str, Any]], max_sec: float, max_chars: int
+) -> List[Dict[str, Any]]:
+    """Split long Whisper segments into subtitle-sized cues at word boundaries.
+
+    Whisper happily returns 20-30s segments; SRT players show those as one giant
+    line. Cues stay <= max_sec and <= max_chars, never cutting a word.
+    """
+    cues: List[Dict[str, Any]] = []
+    for seg in segments:
+        words = seg.get("words") or []
+        if not words:
+            # no word timings: split the text proportionally
+            text = seg["text"]
+            dur = max(0.1, seg["end"] - seg["start"])
+            parts = max(1, int(dur / max_sec) + (1 if dur % max_sec else 0))
+            if len(text) <= max_chars and dur <= max_sec:
+                cues.append({"start": seg["start"], "end": seg["end"], "text": text})
+                continue
+            tokens = text.split()
+            per = max(1, len(tokens) // parts)
+            for i in range(0, len(tokens), per):
+                chunk = " ".join(tokens[i:i + per])
+                if not chunk:
+                    continue
+                s = seg["start"] + dur * (i / max(1, len(tokens)))
+                e = min(seg["end"], s + dur * (len(tokens[i:i + per]) / max(1, len(tokens))) + 0.05)
+                cues.append({"start": round(s, 2), "end": round(e, 2), "text": chunk})
+            continue
+
+        cur: List[Dict[str, Any]] = []
+        for w in words:
+            candidate = " ".join(x["text"] for x in cur + [w])
+            too_long = (
+                cur
+                and (
+                    w["end"] - cur[0]["start"] > max_sec
+                    or len(candidate) > max_chars
+                )
+            )
+            if too_long:
+                cues.append({
+                    "start": cur[0]["start"],
+                    "end": cur[-1]["end"],
+                    "text": " ".join(x["text"] for x in cur),
+                })
+                cur = [w]
+            else:
+                cur.append(w)
+        if cur:
+            cues.append({
+                "start": cur[0]["start"],
+                "end": cur[-1]["end"],
+                "text": " ".join(x["text"] for x in cur),
+            })
+    return cues
+
+
 def build_chapters(segments: List[Dict[str, Any]], every: float) -> List[Dict[str, Any]]:
     chapters: List[Dict[str, Any]] = []
     next_at = 0.0
@@ -115,6 +173,11 @@ def main() -> int:
     ap.add_argument("--no-words", action="store_true", help="skip word-level timestamps")
     ap.add_argument("--prompt", default="", help="initial prompt (names, spellings)")
     ap.add_argument("--chapters-every", type=float, default=180.0)
+    ap.add_argument("--cue-max", type=float, default=7.0, help="max seconds per subtitle cue")
+    ap.add_argument("--cue-chars", type=int, default=84, help="max characters per cue")
+    ap.add_argument("--no-vad", action="store_true", help="disable VAD trimming (use if speech is dropped)")
+    ap.add_argument("--condition", action="store_true", help="condition_on_previous_text (steadier long runs)")
+    ap.add_argument("--beam", type=int, default=5)
     ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args()
 
@@ -141,9 +204,9 @@ def main() -> int:
             str(audio),
             language=language,
             word_timestamps=not args.no_words,
-            vad_filter=True,
-            beam_size=5,
-            condition_on_previous_text=False,
+            vad_filter=not args.no_vad,
+            beam_size=args.beam,
+            condition_on_previous_text=args.condition,
             initial_prompt=args.prompt or None,
         )
         print(f"detected language={info.language} p={getattr(info, 'language_probability', 0):.2f}")
@@ -179,13 +242,14 @@ def main() -> int:
 
         full_text = " ".join(s["text"] for s in segments).strip()
         word_count = sum(len(s.get("words", [])) for s in segments) or len(full_text.split())
+        cues = split_into_cues(segments, args.cue_max, args.cue_chars)
 
         srt = out_dir / "transcript.srt"
         vtt = out_dir / "transcript.vtt"
         txt = out_dir / "transcript.txt"
         js = out_dir / "transcript.json"
-        write_srt(segments, srt)
-        write_vtt(segments, vtt)
+        write_srt(cues, srt)
+        write_vtt(cues, vtt)
         txt.write_text(full_text, encoding="utf-8")
 
         result = {
@@ -199,6 +263,8 @@ def main() -> int:
             "word_count": word_count,
             "text": full_text,
             "chapters": build_chapters(segments, args.chapters_every),
+            "cues": cues,
+            "cue_count": len(cues),
             "segments": segments,
             "files": {"json": str(js), "srt": str(srt), "vtt": str(vtt), "txt": str(txt)},
         }
@@ -209,6 +275,7 @@ def main() -> int:
             "language": result["language"],
             "duration": result["duration"],
             "segments": result["segment_count"],
+            "cues": result["cue_count"],
             "words": result["word_count"],
             "out": str(out_dir),
         }, ensure_ascii=False))

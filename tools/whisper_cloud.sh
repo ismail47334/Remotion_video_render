@@ -22,6 +22,8 @@ PROMPT=""
 OUT_DIR=""
 DO_COMMIT=0
 DO_WAIT=1
+VAD="true"
+COND="false"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -29,6 +31,8 @@ while [ $# -gt 0 ]; do
     --lang)   LANG_CODE="$2"; shift 2 ;;
     --prompt) PROMPT="$2"; shift 2 ;;
     --out)    OUT_DIR="$2"; shift 2 ;;
+    --no-vad) VAD="false"; shift ;;
+    --condition) COND="true"; shift ;;
     --commit) DO_COMMIT=1; shift ;;
     --no-wait) DO_WAIT=0; shift ;;
     *) shift ;;
@@ -74,6 +78,7 @@ echo "=== [2/4] Triggering whisper-transcribe (model=$MODEL lang=$LANG_CODE) ===
 gh workflow run whisper-transcribe.yml -R "$REPO" -r "$BRANCH" \
   -f source="$SRC" -f model="$MODEL" -f lang="$LANG_CODE" \
   -f prompt="$PROMPT" -f out="$OUT_DIR" \
+  -f vad="$VAD" -f condition="$COND" \
   -f commit=$([ "$DO_COMMIT" = 1 ] && echo true || echo false)
 
 if [ "$DO_WAIT" = 0 ]; then

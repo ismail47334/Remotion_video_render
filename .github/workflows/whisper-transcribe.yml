@@ -31,6 +31,14 @@ on:
         description: 'Output folder inside the repo'
         required: false
         default: 'whisper-out'
+      vad:
+        description: 'VAD trimming (turn off if speech is being dropped)'
+        type: boolean
+        default: true
+      condition:
+        description: 'Condition on previous text (steadier on long files)'
+        type: boolean
+        default: false
       commit:
         description: 'Commit the transcript back into the repo'
         type: boolean
@@ -77,7 +85,9 @@ jobs:
             --model "${{ inputs.model }}" \
             --lang "${{ inputs.lang }}" \
             --out "${{ inputs.out }}" \
-            --prompt "${{ inputs.prompt }}"
+            --prompt "${{ inputs.prompt }}" \
+            $([ "${{ inputs.vad }}" = "true" ] || echo "--no-vad") \
+            $([ "${{ inputs.condition }}" = "true" ] && echo "--condition" || true)
 
       - name: Show result
         run: |
