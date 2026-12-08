@@ -51,17 +51,18 @@ def fetch_source(src: str, workdir: Path) -> Path:
 
 
 def to_wav16k(src: Path, workdir: Path) -> Path:
-    """Convert video (or exotic audio) to 16 kHz mono wav so decoding never fails."""
+    """Convert everything (mp3/mp4/m4a/...) to 16 kHz mono wav with ffmpeg.
+
+    Decoding through ffmpeg instead of PyAV avoids timestamp/seek glitches that
+    make Whisper skip whole passages on some VBR mp3 files.
+    """
     if src.suffix.lower() == ".wav":
-        return src
-    if src.suffix.lower() in AUDIO_EXT and src.suffix.lower() != ".wav":
-        # faster-whisper decodes these fine with av; only convert if av chokes later
         return src
     out = workdir / (src.stem + "_16k.wav")
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return src
-    print(f"extracting audio -> {out.name}")
+    print(f"decoding -> {out.name}")
     subprocess.run(
         [ffmpeg, "-y", "-loglevel", "error", "-i", str(src),
          "-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(out)],
