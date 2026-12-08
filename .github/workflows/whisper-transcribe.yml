@@ -1,0 +1,117 @@
+name: whisper-transcribe
+
+# Speech -> text anywhere in the repo (or from a URL), with word timestamps.
+# CPU only (int8), no GPU needed. Produces transcript.json / .srt / .vtt / .txt.
+# Docs: tools/WHISPER.md
+#
+# Use it for: subtitles, SEO from transcript, checking what a voice-over really
+# says, or turning a competitor/reference video into text before scripting.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Repo path or http(s) URL (audio or video)'
+        required: true
+        default: 'projects/law7_align/assets/voice.mp3'
+      model:
+        description: 'Whisper model (tiny | base | small | medium | large-v3)'
+        type: choice
+        options: [tiny, base, small, medium, large-v3]
+        default: 'small'
+      lang:
+        description: 'Language: auto | bn | en | hi ...'
+        required: false
+        default: 'auto'
+      prompt:
+        description: 'Initial prompt: names/spellings to bias (optional)'
+        required: false
+        default: ''
+      out:
+        description: 'Output folder inside the repo'
+        required: false
+        default: 'whisper-out'
+      commit:
+        description: 'Commit the transcript back into the repo'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: whisper-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: ffmpeg
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          fi
+          ffmpeg -version | head -1
+
+      - name: Install faster-whisper
+        run: pip install -q faster-whisper
+
+      # The model download is the slow part on a cold run; keep it between builds.
+      - name: Cache Whisper model
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-${{ inputs.model }}
+
+      - name: Transcribe
+        run: |
+          python tools/whisper_transcribe.py "${{ inputs.source }}" \
+            --model "${{ inputs.model }}" \
+            --lang "${{ inputs.lang }}" \
+            --out "${{ inputs.out }}" \
+            --prompt "${{ inputs.prompt }}"
+
+      - name: Show result
+        run: |
+          echo "=== SRT head ==="
+          head -40 "${{ inputs.out }}/transcript.srt"
+          echo
+          echo "=== stats ==="
+          python - <<'PY'
+          import json, pathlib
+          p = pathlib.Path("${{ inputs.out }}") / "transcript.json"
+          d = json.loads(p.read_text(encoding="utf-8"))
+          print(f"language={d['language']} duration={d['duration']}s "
+                f"segments={d['segment_count']} words={d['word_count']}")
+          print("chapters:")
+          for c in d["chapters"][:8]:
+              print(f"  {int(c['start'])//60}:{int(c['start'])%60:02d}  {c['title']}")
+          PY
+
+      - name: Upload transcript
+        uses: actions/upload-artifact@v4
+        with:
+          name: whisper-${{ github.run_id }}
+          path: |
+            ${{ inputs.out }}/transcript.json
+            ${{ inputs.out }}/transcript.srt
+            ${{ inputs.out }}/transcript.vtt
+            ${{ inputs.out }}/transcript.txt
+          retention-days: 30
+
+      - name: Commit transcript
+        if: ${{ inputs.commit }}
+        run: |
+          git config user.name  "whisper-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add "${{ inputs.out }}"
+          git diff --staged --quiet || git commit -m "whisper: transcript for ${{ inputs.source }}"
+          git push
