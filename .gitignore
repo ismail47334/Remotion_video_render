@@ -8,3 +8,6 @@ projects/*/plan/refs/
 *.log
 .DS_Store
 __pycache__/
+
+transcripts/
+whisper-out/
