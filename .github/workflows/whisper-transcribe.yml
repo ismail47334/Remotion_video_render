@@ -43,6 +43,10 @@ on:
         description: 'no_speech_threshold (0.6 default; 0.9 if quiet speech is skipped)'
         required: false
         default: '0.6'
+      chunk:
+        description: 'Cut into N-second chunks (24 recommended for long files; 0 = off)'
+        required: false
+        default: '0'
       commit:
         description: 'Commit the transcript back into the repo'
         type: boolean
@@ -91,6 +95,7 @@ jobs:
             --out "${{ inputs.out }}" \
             --prompt "${{ inputs.prompt }}" \
             --no-speech "${{ inputs.no_speech }}" \
+            --chunk "${{ inputs.chunk }}" \
             $([ "${{ inputs.vad }}" = "true" ] || echo "--no-vad") \
             $([ "${{ inputs.condition }}" = "true" ] && echo "--condition" || true)
 

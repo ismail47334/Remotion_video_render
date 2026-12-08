@@ -29,7 +29,7 @@ import sys
 import tempfile
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 VIDEO_EXT = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v", ".ts", ".flv", ".wmv"}
 AUDIO_EXT = {".wav", ".mp3", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wma"}
@@ -181,6 +181,9 @@ def main() -> int:
     ap.add_argument("--beam", type=int, default=5)
     ap.add_argument("--no-speech", type=float, default=0.6,
                     help="no_speech_threshold (raise to 0.9 if quiet speech is skipped)")
+    ap.add_argument("--chunk", type=float, default=0.0,
+                    help="cut audio into N-second chunks (e.g. 24) — fixes skipped passages "
+                         "and timestamp drift on long files; 0 = single pass")
     ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args()
 
@@ -203,42 +206,81 @@ def main() -> int:
                              cpu_threads=args.threads)
 
         language = None if args.lang in ("", "auto", "None") else args.lang
-        seg_iter, info = model.transcribe(
-            str(audio),
-            language=language,
-            word_timestamps=not args.no_words,
-            vad_filter=not args.no_vad,
-            no_speech_threshold=args.no_speech,
-            beam_size=args.beam,
-            condition_on_previous_text=args.condition,
-            initial_prompt=args.prompt or None,
-        )
-        print(f"detected language={info.language} p={getattr(info, 'language_probability', 0):.2f}")
+
+        def transcribe_span(path: Path, offset: float) -> Tuple[List[Dict[str, Any]], Any]:
+            seg_iter, info = model.transcribe(
+                str(path),
+                language=language,
+                word_timestamps=not args.no_words,
+                vad_filter=not args.no_vad,
+                no_speech_threshold=args.no_speech,
+                beam_size=args.beam,
+                condition_on_previous_text=args.condition,
+                initial_prompt=args.prompt or None,
+            )
+            out: List[Dict[str, Any]] = []
+            for s in seg_iter:
+                text = (s.text or "").strip()
+                if not text:
+                    continue
+                seg: Dict[str, Any] = {
+                    "start": round(offset + float(s.start), 2),
+                    "end": round(offset + float(s.end), 2),
+                    "text": text,
+                }
+                if not args.no_words and getattr(s, "words", None):
+                    seg["words"] = [
+                        {
+                            "text": (w.word or "").strip(),
+                            "start": round(offset + float(w.start), 2),
+                            "end": round(offset + float(w.end), 2),
+                            "probability": round(float(getattr(w, "probability", 0.0)), 3),
+                        }
+                        for w in s.words if (w.word or "").strip()
+                    ]
+                out.append(seg)
+            return out, info
 
         segments: List[Dict[str, Any]] = []
-        for i, s in enumerate(seg_iter):
-            text = (s.text or "").strip()
-            if not text:
+        if args.chunk and args.chunk > 0:
+            total = float(subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                 "-of", "csv=p=0", str(audio)], text=True).strip() or 0)
+            step = args.chunk
+            pos = 0.0
+            idx = 0
+            info = None
+            while pos < total - 0.2:
+                end = min(pos + step, total)
+                part = tmp / f"chunk_{idx:04d}.wav"
+                subprocess.run(
+                    ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{pos:.3f}",
+                     "-to", f"{end:.3f}", "-i", str(audio),
+                     "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(part)],
+                    check=True,
+                )
+                got, info = transcribe_span(part, pos)
+                segments.extend(got)
+                print(f"  chunk {idx} {pos:.0f}-{end:.0f}s -> {len(got)} segments")
+                pos = end
+                idx += 1
+        else:
+            segments, info = transcribe_span(audio, 0.0)
+
+        if info is not None:
+            print(f"detected language={info.language} p={getattr(info, 'language_probability', 0):.2f}")
+
+        # chunk boundaries can repeat a line; collapse consecutive duplicates
+        deduped: List[Dict[str, Any]] = []
+        for seg in segments:
+            if deduped and seg["text"].strip() == deduped[-1]["text"].strip():
+                deduped[-1]["end"] = max(deduped[-1]["end"], seg["end"])
                 continue
-            seg: Dict[str, Any] = {
-                "id": len(segments),
-                "start": round(float(s.start), 2),
-                "end": round(float(s.end), 2),
-                "text": text,
-            }
-            if not args.no_words and getattr(s, "words", None):
-                seg["words"] = [
-                    {
-                        "text": (w.word or "").strip(),
-                        "start": round(float(w.start), 2),
-                        "end": round(float(w.end), 2),
-                        "probability": round(float(getattr(w, "probability", 0.0)), 3),
-                    }
-                    for w in s.words if (w.word or "").strip()
-                ]
-            segments.append(seg)
-            if len(segments) % 25 == 0:
-                print(f"  ... {len(segments)} segments, {seg['end']:.0f}s")
+            deduped.append(seg)
+        segments = deduped
+
+        for i, seg in enumerate(segments):
+            seg["id"] = i
 
         if not segments:
             print("no speech detected", file=sys.stderr)
