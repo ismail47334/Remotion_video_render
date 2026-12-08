@@ -178,6 +178,8 @@ def main() -> int:
     ap.add_argument("--no-vad", action="store_true", help="disable VAD trimming (use if speech is dropped)")
     ap.add_argument("--condition", action="store_true", help="condition_on_previous_text (steadier long runs)")
     ap.add_argument("--beam", type=int, default=5)
+    ap.add_argument("--no-speech", type=float, default=0.6,
+                    help="no_speech_threshold (raise to 0.9 if quiet speech is skipped)")
     ap.add_argument("--threads", type=int, default=4)
     args = ap.parse_args()
 
@@ -205,6 +207,7 @@ def main() -> int:
             language=language,
             word_timestamps=not args.no_words,
             vad_filter=not args.no_vad,
+            no_speech_threshold=args.no_speech,
             beam_size=args.beam,
             condition_on_previous_text=args.condition,
             initial_prompt=args.prompt or None,

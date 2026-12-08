@@ -39,6 +39,10 @@ on:
         description: 'Condition on previous text (steadier on long files)'
         type: boolean
         default: false
+      no_speech:
+        description: 'no_speech_threshold (0.6 default; 0.9 if quiet speech is skipped)'
+        required: false
+        default: '0.6'
       commit:
         description: 'Commit the transcript back into the repo'
         type: boolean
@@ -86,6 +90,7 @@ jobs:
             --lang "${{ inputs.lang }}" \
             --out "${{ inputs.out }}" \
             --prompt "${{ inputs.prompt }}" \
+            --no-speech "${{ inputs.no_speech }}" \
             $([ "${{ inputs.vad }}" = "true" ] || echo "--no-vad") \
             $([ "${{ inputs.condition }}" = "true" ] && echo "--condition" || true)
 
