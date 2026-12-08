@@ -181,6 +181,10 @@ def main() -> int:
     ap.add_argument("--beam", type=int, default=5)
     ap.add_argument("--no-speech", type=float, default=0.6,
                     help="no_speech_threshold (raise to 0.9 if quiet speech is skipped)")
+    ap.add_argument("--logprob", type=float, default=-1.0,
+                    help="log_prob_threshold; lower (e.g. -2.0) keeps uncertain speech")
+    ap.add_argument("--compression", type=float, default=2.4,
+                    help="compression_ratio_threshold; raise (e.g. 3.0) to stop skips")
     ap.add_argument("--chunk", type=float, default=0.0,
                     help="cut audio into N-second chunks (e.g. 24) — fixes skipped passages "
                          "and timestamp drift on long files; 0 = single pass")
@@ -214,6 +218,8 @@ def main() -> int:
                 word_timestamps=not args.no_words,
                 vad_filter=not args.no_vad,
                 no_speech_threshold=args.no_speech,
+                log_prob_threshold=args.logprob,
+                compression_ratio_threshold=args.compression,
                 beam_size=args.beam,
                 condition_on_previous_text=args.condition,
                 initial_prompt=args.prompt or None,

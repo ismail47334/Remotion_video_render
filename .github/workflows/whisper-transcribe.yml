@@ -47,6 +47,14 @@ on:
         description: 'Cut into N-second chunks (24 recommended for long files; 0 = off)'
         required: false
         default: '0'
+      logprob:
+        description: 'log_prob_threshold (-1.0 default; -2.0 keeps uncertain speech)'
+        required: false
+        default: '-1.0'
+      compression:
+        description: 'compression_ratio_threshold (2.4 default; 3.0 stops skips)'
+        required: false
+        default: '2.4'
       commit:
         description: 'Commit the transcript back into the repo'
         type: boolean
@@ -96,6 +104,8 @@ jobs:
             --prompt "${{ inputs.prompt }}" \
             --no-speech "${{ inputs.no_speech }}" \
             --chunk "${{ inputs.chunk }}" \
+            --logprob "${{ inputs.logprob }}" \
+            --compression "${{ inputs.compression }}" \
             $([ "${{ inputs.vad }}" = "true" ] || echo "--no-vad") \
             $([ "${{ inputs.condition }}" = "true" ] && echo "--condition" || true)
 
